@@ -48,7 +48,7 @@ async function inserirConvite(
     VALUES (app.restaurante_atual(), ${id}, ${usuarioId}, ${convite.hashToken}, ${acesso.administradorId},
             ${iso(agora)}::timestamptz, ${iso(convite.expiraEm)}::timestamptz)`);
   await auditar(transacao, acesso, {
-    acao: 'convite.gerar',
+    acao: convite.canal === 'link' ? 'convite.copiar_link' : 'convite.gerar',
     entidade: 'convite',
     entidadeId: id,
     motivo: null,

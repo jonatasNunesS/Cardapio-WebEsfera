@@ -14,9 +14,12 @@ export interface RestauranteNaPlataforma {
   readonly criadoEm: Date;
 }
 
+export type CanalDoConvite = 'email' | 'link';
+
 export interface ConviteNovo {
   readonly hashToken: string;
   readonly expiraEm: Date;
+  readonly canal: CanalDoConvite;
 }
 
 export interface RestauranteDoAdmin {

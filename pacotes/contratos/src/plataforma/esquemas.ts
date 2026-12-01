@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const ROTAS_DA_PLATAFORMA = {
   restaurantes: '/api/v1/admin/restaurantes',
   convite: '/api/v1/admin/restaurantes/:slug/convite',
+  linkDoConvite: '/api/v1/admin/restaurantes/:slug/convite/link',
   suspensao: '/api/v1/admin/restaurantes/:slug/suspensao',
   reativacao: '/api/v1/admin/restaurantes/:slug/reativacao',
   financeiro: '/api/v1/admin/restaurantes/:slug/financeiro',
@@ -37,6 +38,10 @@ export interface RestauranteNaPlataformaApi {
 
 export interface RespostaRestaurantesDaPlataforma {
   readonly restaurantes: readonly RestauranteNaPlataformaApi[];
+}
+
+export interface RespostaLinkDoConvite {
+  readonly linkDoConvite: string;
 }
 
 export interface RespostaRestauranteCriadoPeloAdmin {

@@ -1,5 +1,6 @@
 export { aceitarConvite } from './casos-de-uso/aceitar-convite.ts';
 export { alternarSuspensao } from './casos-de-uso/alternar-suspensao.ts';
+export { copiarLinkDoConvite } from './casos-de-uso/copiar-link-do-convite.ts';
 export { criarRestauranteComDono } from './casos-de-uso/criar-restaurante-com-dono.ts';
 export type {
   EntradaDoNovoRestaurante,

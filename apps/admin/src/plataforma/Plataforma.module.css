@@ -40,9 +40,3 @@
   font-size: var(--tamanho-5);
   font-weight: var(--peso-medio);
 }
-
-.link {
-  margin: 0;
-  font-family: ui-monospace, monospace;
-  overflow-wrap: anywhere;
-}

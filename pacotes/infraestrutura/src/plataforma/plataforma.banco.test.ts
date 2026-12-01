@@ -1,6 +1,7 @@
 import {
   aceitarConvite,
   alternarSuspensao,
+  copiarLinkDoConvite,
   chamarGarcom,
   criarPedido,
   criarRestauranteComDono,
@@ -137,6 +138,22 @@ describe('admin mínimo no Postgres', () => {
     expect((await aceitarConvite(dependencias, { token: segundo, ...senha })).ok).toBe(true);
     expect((await aceitarConvite(dependencias, { token: segundo, ...senha })).ok).toBe(false);
     expect((await auditoria(criado.restauranteId)).map((linha) => linha.acao)).toContain('convite.aceitar');
+  });
+
+  it('copiar link: convite novo pelo canal link, invalida o do e-mail e audita à parte', async () => {
+    const criado = await criar();
+    const copiado = await copiarLinkDoConvite(dependencias, admin, criado.slug);
+    const token = copiado.ok ? decodeURIComponent(copiado.valor.linkDoConvite.split('#token=')[1] ?? '') : '';
+    const senha = { senha: 'cavalo-bateria-grampo' };
+
+    expect((await aceitarConvite(dependencias, { token: criado.token, ...senha })).ok).toBe(false);
+    expect((await aceitarConvite(dependencias, { token, ...senha })).ok).toBe(true);
+    expect((await auditoria(criado.restauranteId)).map((linha) => linha.acao)).toEqual([
+      'restaurante.criar',
+      'convite.gerar',
+      'convite.copiar_link',
+      'convite.aceitar',
+    ]);
   });
 
   it('convite vencido não vale', async () => {

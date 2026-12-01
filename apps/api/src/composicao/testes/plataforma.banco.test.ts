@@ -7,6 +7,7 @@ import {
   ROTAS_DO_PEDIDO,
   ROTAS_DA_PLATAFORMA as ROTAS,
   rotaCom,
+  type RespostaLinkDoConvite,
   type RespostaRestauranteCriadoPeloAdmin,
   type RespostaRestaurantesDaPlataforma,
   type RespostaVisaoGeral,
@@ -154,6 +155,26 @@ describe('admin mínimo pela API', () => {
     const comSenhaErrada = await tentar(`dono-inexistente-${uuidv7()}@brasa.com.br`);
     expect(comPendente).toEqual(comSenhaErrada);
     expect(JSON.stringify(comPendente)).not.toMatch(/convite|pendente/i);
+  });
+
+  it('copiar link do convite: 201 com o link, sem cache, e o convite do e-mail deixa de valer', async () => {
+    const admin = await adminLogado();
+    const { criado, email } = await criarPeloAdmin(admin);
+    const doEmail = /#token=(\S+)/.exec(ultimoEmailPara(email)?.texto ?? '')?.[1] ?? '';
+    const resposta = await admin.pedir('POST', rotaCom(ROTAS.linkDoConvite, { slug: criado.slug }));
+
+    expect(resposta.statusCode).toBe(201);
+    expect(resposta.headers['cache-control']).toBe('private, no-store');
+    const copiado = /#token=(\S+)/.exec(resposta.json<RespostaLinkDoConvite>().linkDoConvite)?.[1] ?? '';
+    const convidado = new Navegador(servidor, HOST_DO_PAINEL, ipUnico());
+    await convidado.prepararCsrf();
+    const aceitar = (token: string) =>
+      convidado.pedir('POST', ROTAS_DO_CONVITE.aceitacao, {
+        token: decodeURIComponent(token),
+        senha: 'cavalo-bateria-grampo-azul',
+      });
+    expect((await aceitar(doEmail)).statusCode).toBe(422);
+    expect((await aceitar(copiado)).statusCode).toBe(204);
   });
 
   it('suspender e reativar exigem motivo; suspenso recusa pedido e o cardápio continua no ar', async () => {

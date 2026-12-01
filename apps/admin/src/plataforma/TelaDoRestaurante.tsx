@@ -15,6 +15,7 @@ import {
   useRestaurantes,
 } from './api-da-plataforma.ts';
 import { ConviteEnviado } from './ConviteEnviado.tsx';
+import { LinkDoConviteReserva } from './LinkDoConviteReserva.tsx';
 import estilos from './Plataforma.module.css';
 
 const dia = (iso: string | null) => (iso === null ? '' : new Date(iso).toLocaleDateString('pt-BR'));
@@ -123,6 +124,7 @@ function NovoConvite({ slug }: { readonly slug: string }) {
       </Botao>
       {erro === null ? null : <Aviso tipo="erro">{erro}</Aviso>}
       <ConviteEnviado para={enviado ? 'o e-mail do dono' : null} />
+      <LinkDoConviteReserva slug={slug} />
     </section>
   );
 }

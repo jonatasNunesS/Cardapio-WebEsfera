@@ -17,6 +17,7 @@ import type {
 } from '../portas/repositorio-da-plataforma.ts';
 import { aceitarConvite } from './aceitar-convite.ts';
 import { alternarSuspensao } from './alternar-suspensao.ts';
+import { copiarLinkDoConvite } from './copiar-link-do-convite.ts';
 import { criarRestauranteComDono } from './criar-restaurante-com-dono.ts';
 import { gerarNovoConvite } from './gerar-novo-convite.ts';
 import { listarRestaurantes } from './listar-restaurantes.ts';
@@ -214,6 +215,30 @@ describe('convite', () => {
 
   it('restaurante desconhecido não gera convite', async () => {
     expect(await gerarNovoConvite(dependencias, ADMIN, 'nenhum')).toMatchObject({
+      ok: false,
+      erro: { codigo: CODIGOS.PLATAFORMA_ACAO_NAO_ENCONTRADO },
+    });
+  });
+});
+
+describe('copiar link do convite (reserva ao e-mail)', () => {
+  it('gera um convite novo pelo canal link, devolve o link e não manda e-mail', async () => {
+    await criarRestauranteComDono(dependencias, ADMIN, ENTRADA);
+    const tokenDoEmail = caixa.token(0);
+    const copiado = await copiarLinkDoConvite(dependencias, ADMIN, 'brasa');
+
+    expect(copiado.ok && copiado.valor.linkDoConvite).toMatch(/^https:\/\/painel\.exemplo\/convite#token=/);
+    expect(plataforma.convites.at(-1)?.canal).toBe('link');
+    expect(caixa.enviados).toHaveLength(1);
+    const token = copiado.ok ? decodeURIComponent(copiado.valor.linkDoConvite.split('#token=')[1] ?? '') : '';
+    expect(
+      (await aceitarConvite(dependencias, { token: tokenDoEmail, senha: 'cavalo-bateria-grampo' })).ok,
+    ).toBe(false);
+    expect((await aceitarConvite(dependencias, { token, senha: 'cavalo-bateria-grampo' })).ok).toBe(true);
+  });
+
+  it('restaurante desconhecido não gera link', async () => {
+    expect(await copiarLinkDoConvite(dependencias, ADMIN, 'nenhum')).toMatchObject({
       ok: false,
       erro: { codigo: CODIGOS.PLATAFORMA_ACAO_NAO_ENCONTRADO },
     });

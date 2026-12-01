@@ -1,6 +1,7 @@
 import {
   aceitarConvite,
   alternarSuspensao,
+  copiarLinkDoConvite,
   criarRestauranteComDono,
   gerarNovoConvite,
   listarRestaurantes,
@@ -92,6 +93,14 @@ function registrarEscritas(admin: FastifyInstance, opcoes: OpcoesDaPlataforma, e
       resposta,
       await gerarNovoConvite(dependencias, acessoDoAdmin(requisicao), slugDa(requisicao)),
       () => resposta.code(204).send(),
+    ),
+  );
+  admin.post(ROTAS.linkDoConvite, escrita, async (requisicao, resposta) =>
+    responder(
+      requisicao,
+      resposta,
+      await copiarLinkDoConvite(dependencias, acessoDoAdmin(requisicao), slugDa(requisicao)),
+      (link) => resposta.code(201).send(link),
     ),
   );
   for (const [rota, suspender] of [
