@@ -11,29 +11,16 @@ export interface RelatorioDeMigracao {
   readonly jaAplicadas: number;
 }
 
-export interface TrilhaDeMigracao {
-  readonly tabela: 'aplicadas' | 'aplicadas_intermediario';
-  readonly primeiroNumero: number;
-}
-
-export const TRILHA_PRINCIPAL: TrilhaDeMigracao = { tabela: 'aplicadas', primeiroNumero: 1 };
-
-// INTERMEDIARIO: trilha separada para o 0900, invisível ao migrador da main: docs/adr/0017-intermediario-essencial.md
-export const TRILHA_INTERMEDIARIA: TrilhaDeMigracao = {
-  tabela: 'aplicadas_intermediario',
-  primeiroNumero: 900,
-};
-
 interface LinhaAplicada {
   readonly numero: number;
   readonly nome: string;
   readonly checksum: string;
 }
 
-async function prepararControle(cliente: ClientBase, trilha: TrilhaDeMigracao): Promise<void> {
+async function prepararControle(cliente: ClientBase): Promise<void> {
   await cliente.query('SET ROLE cardapio_dono');
   await cliente.query('CREATE SCHEMA IF NOT EXISTS migracoes');
-  await cliente.query(`CREATE TABLE IF NOT EXISTS migracoes.${trilha.tabela} (
+  await cliente.query(`CREATE TABLE IF NOT EXISTS migracoes.aplicadas (
     numero integer PRIMARY KEY,
     nome text NOT NULL,
     checksum text NOT NULL,
@@ -59,8 +46,8 @@ function conferirAplicadas(aplicadas: readonly LinhaAplicada[], migracoes: reado
   }
 }
 
-async function registrar(cliente: ClientBase, migracao: Migracao, trilha: TrilhaDeMigracao): Promise<void> {
-  await cliente.query(`INSERT INTO migracoes.${trilha.tabela} (numero, nome, checksum) VALUES ($1, $2, $3)`, [
+async function registrar(cliente: ClientBase, migracao: Migracao): Promise<void> {
+  await cliente.query('INSERT INTO migracoes.aplicadas (numero, nome, checksum) VALUES ($1, $2, $3)', [
     migracao.numero,
     migracao.nome,
     migracao.checksum,
@@ -81,15 +68,11 @@ function falhaAoAplicar(migracao: Migracao, causa: unknown): ErroAplicacao {
   );
 }
 
-async function aplicarEmTransacao(
-  cliente: ClientBase,
-  migracao: Migracao,
-  trilha: TrilhaDeMigracao,
-): Promise<void> {
+async function aplicarEmTransacao(cliente: ClientBase, migracao: Migracao): Promise<void> {
   await cliente.query('BEGIN');
   try {
     await cliente.query(migracao.sql);
-    await registrar(cliente, migracao, trilha);
+    await registrar(cliente, migracao);
     await cliente.query('COMMIT');
   } catch (erro) {
     await cliente.query('ROLLBACK');
@@ -97,35 +80,27 @@ async function aplicarEmTransacao(
   }
 }
 
-async function aplicarSemTransacao(
-  cliente: ClientBase,
-  migracao: Migracao,
-  trilha: TrilhaDeMigracao,
-): Promise<void> {
+async function aplicarSemTransacao(cliente: ClientBase, migracao: Migracao): Promise<void> {
   for (const passo of migracao.sql.split(MARCA_PASSO)) {
     await cliente.query(passo);
   }
-  await registrar(cliente, migracao, trilha);
+  await registrar(cliente, migracao);
 }
 
-export async function migrar(
-  cliente: ClientBase,
-  pasta: string,
-  trilha: TrilhaDeMigracao = TRILHA_PRINCIPAL,
-): Promise<RelatorioDeMigracao> {
-  const migracoes = lerMigracoes(pasta, trilha.primeiroNumero);
+export async function migrar(cliente: ClientBase, pasta: string): Promise<RelatorioDeMigracao> {
+  const migracoes = lerMigracoes(pasta);
   await cliente.query('SELECT pg_advisory_lock($1)', [CHAVE_DA_TRAVA]);
   try {
-    await prepararControle(cliente, trilha);
+    await prepararControle(cliente);
     const { rows } = await cliente.query<LinhaAplicada>(
-      `SELECT numero, nome, checksum FROM migracoes.${trilha.tabela} ORDER BY numero`,
+      'SELECT numero, nome, checksum FROM migracoes.aplicadas ORDER BY numero',
     );
     conferirAplicadas(rows, migracoes);
     const pendentes = migracoes.filter((migracao) => !rows.some((linha) => linha.numero === migracao.numero));
     for (const migracao of pendentes) {
       await (migracao.semTransacao
-        ? aplicarSemTransacao(cliente, migracao, trilha)
-        : aplicarEmTransacao(cliente, migracao, trilha));
+        ? aplicarSemTransacao(cliente, migracao)
+        : aplicarEmTransacao(cliente, migracao));
     }
     return {
       aplicadas: pendentes.map((migracao) => `${String(migracao.numero).padStart(4, '0')}_${migracao.nome}`),
@@ -136,15 +111,11 @@ export async function migrar(
   }
 }
 
-export async function migrarPorUrl(
-  url: string,
-  pasta: string,
-  trilha: TrilhaDeMigracao = TRILHA_PRINCIPAL,
-): Promise<RelatorioDeMigracao> {
+export async function migrarPorUrl(url: string, pasta: string): Promise<RelatorioDeMigracao> {
   const cliente = new Client({ connectionString: url, application_name: 'cardapio-migracoes' });
   await cliente.connect();
   try {
-    return await migrar(cliente, pasta, trilha);
+    return await migrar(cliente, pasta);
   } finally {
     await cliente.end();
   }

@@ -6,7 +6,7 @@ import { abrirBanco, consultarComoAdmin, criarRestauranteDeTeste, sufixoUnico } 
 
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$ZmFicmljYQ$ZmFicmljYQ';
 
-// INTERMEDIARIO: funções privilegiadas da 0901: docs/adr/0017-intermediario-essencial.md
+// Funções privilegiadas da migração 0017: docs/adr/0018-tempo-real-fila-e-admin.md
 const FUNCOES = [
   'app.admin_valido',
   'app.admin_listar_restaurantes',

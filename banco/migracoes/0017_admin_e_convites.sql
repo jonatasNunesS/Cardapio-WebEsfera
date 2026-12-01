@@ -80,7 +80,7 @@ REVOKE ALL ON FUNCTION app.admin_valido(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.admin_valido(uuid) TO app_runtime;
 ALTER FUNCTION app.admin_valido(uuid) OWNER TO funcoes_privilegiadas;
 
--- Lista de todos os restaurantes só para admin com segundo fator: docs/adr/0017-intermediario-essencial.md
+-- Lista de todos os restaurantes só para admin com segundo fator: docs/adr/0018-tempo-real-fila-e-admin.md
 CREATE FUNCTION app.admin_listar_restaurantes(p_administrador_id uuid)
 RETURNS TABLE (
   restaurante_id uuid,
@@ -125,7 +125,7 @@ REVOKE ALL ON FUNCTION app.admin_resolver_restaurante(uuid, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.admin_resolver_restaurante(uuid, text) TO app_runtime;
 ALTER FUNCTION app.admin_resolver_restaurante(uuid, text) OWNER TO funcoes_privilegiadas;
 
--- Cria conta do dono e restaurante numa transação; o restaurante é o do contexto: docs/adr/0017-intermediario-essencial.md
+-- Cria conta do dono e restaurante numa transação; o restaurante é o do contexto: docs/adr/0018-tempo-real-fila-e-admin.md
 CREATE FUNCTION app.admin_criar_restaurante(
   p_administrador_id uuid,
   p_nome text,
@@ -200,7 +200,7 @@ REVOKE ALL ON FUNCTION app.admin_indicadores(uuid, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.admin_indicadores(uuid, timestamptz) TO app_runtime;
 ALTER FUNCTION app.admin_indicadores(uuid, timestamptz) OWNER TO funcoes_privilegiadas;
 
--- O convidado ainda não tem sessão nem restaurante no contexto: docs/adr/0017-intermediario-essencial.md
+-- O convidado ainda não tem sessão nem restaurante no contexto: docs/adr/0018-tempo-real-fila-e-admin.md
 CREATE FUNCTION app.aceitar_convite(p_hash_token text, p_hash_senha text, p_agora timestamptz)
 RETURNS boolean
 LANGUAGE plpgsql

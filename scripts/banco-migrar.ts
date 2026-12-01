@@ -1,15 +1,7 @@
 import path from 'node:path';
-import { migrarPorUrl, TRILHA_INTERMEDIARIA } from '../pacotes/infraestrutura/src/index.ts';
-import type { RelatorioDeMigracao } from '../pacotes/infraestrutura/src/index.ts';
+import { migrarPorUrl } from '../pacotes/infraestrutura/src/index.ts';
 
 export const PASTA_MIGRACOES = path.resolve(import.meta.dirname, '..', 'banco', 'migracoes');
-// INTERMEDIARIO: trilha de migrações à parte: docs/adr/0017-intermediario-essencial.md
-export const PASTA_MIGRACOES_INTERMEDIARIO = path.resolve(
-  import.meta.dirname,
-  '..',
-  'banco',
-  'migracoes-intermediario',
-);
 
 export function urlDeMigracao(ambiente: NodeJS.ProcessEnv): string {
   const url = ambiente.URL_BANCO_MIGRACAO;
@@ -20,12 +12,7 @@ export function urlDeMigracao(ambiente: NodeJS.ProcessEnv): string {
 }
 
 async function executar(): Promise<void> {
-  const url = urlDeMigracao(process.env);
-  relatar(await migrarPorUrl(url, PASTA_MIGRACOES));
-  relatar(await migrarPorUrl(url, PASTA_MIGRACOES_INTERMEDIARIO, TRILHA_INTERMEDIARIA));
-}
-
-function relatar(relatorio: RelatorioDeMigracao): void {
+  const relatorio = await migrarPorUrl(urlDeMigracao(process.env), PASTA_MIGRACOES);
   console.log(`Migrações já aplicadas: ${String(relatorio.jaAplicadas)}.`);
   for (const nome of relatorio.aplicadas) {
     console.log(`Aplicada: ${nome}`);

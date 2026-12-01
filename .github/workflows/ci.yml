@@ -4,8 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
   push:
-    # INTERMEDIARIO: a branch do intermediário também roda CI no push: docs/adr/0017-intermediario-essencial.md
-    branches: [main, intermediario/essencial]
+    branches: [main]
 
 permissions:
   contents: read

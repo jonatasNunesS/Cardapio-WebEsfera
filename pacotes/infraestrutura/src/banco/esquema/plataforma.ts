@@ -1,7 +1,6 @@
 import { pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { idUuidV7, momento, restauranteId } from './comum.ts';
 
-// INTERMEDIARIO: tabelas da migração 0901: docs/adr/0017-intermediario-essencial.md
 export const suspensoesRestaurante = pgTable(
   'suspensoes_restaurante',
   {

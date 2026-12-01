@@ -196,7 +196,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     papel: 'app_runtime',
     motivo:
       'Confere no banco que o admin está ativo e com segundo fator antes de qualquer leitura ou escrita do admin; devolve só um booleano.',
-    adr: 'docs/adr/0017-intermediario-essencial.md',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
   {
     nome: 'app.admin_listar_restaurantes',
@@ -204,7 +204,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     papel: 'app_runtime',
     motivo:
       'A lista do admin atravessa restaurantes; devolve id, nome, slug, situação, fim do teste e se há suspensão aberta, e nada se o admin não for válido.',
-    adr: 'docs/adr/0017-intermediario-essencial.md',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
   {
     nome: 'app.admin_resolver_restaurante',
@@ -212,7 +212,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     papel: 'app_runtime',
     motivo:
       'Traduz o slug da URL do admin no id do restaurante, só para admin válido; o resto da operação roda com comRestaurante().',
-    adr: 'docs/adr/0017-intermediario-essencial.md',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
   {
     nome: 'app.admin_criar_restaurante',
@@ -221,7 +221,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     papel: 'app_runtime',
     motivo:
       'Cria a conta do dono (usuarios não tem restaurante_id), o restaurante do contexto, o slug e o vínculo, com auditoria, numa transação só.',
-    adr: 'docs/adr/0017-intermediario-essencial.md',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
   {
     nome: 'app.admin_indicadores',
@@ -229,7 +229,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     papel: 'app_runtime',
     motivo:
       'Contagens agregadas para a visão geral do admin: restaurantes por situação e pedidos nas últimas 24 h, sem nenhum dado de linha.',
-    adr: 'docs/adr/0017-intermediario-essencial.md',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
   {
     nome: 'app.aceitar_convite',
@@ -237,7 +237,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     papel: 'app_runtime',
     motivo:
       'O convidado ainda não tem sessão nem restaurante no contexto; consome o convite pelo hash, uma vez, e grava a senha do dono.',
-    adr: 'docs/adr/0017-intermediario-essencial.md',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
   {
     nome: 'app.admin_dono_do_restaurante',
@@ -245,6 +245,6 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     papel: 'app_runtime',
     motivo:
       'Para reenviar o convite, o admin precisa do nome e do e-mail do dono do restaurante do contexto; usuarios não tem restaurante_id.',
-    adr: 'docs/adr/0017-intermediario-essencial.md',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
 ];
