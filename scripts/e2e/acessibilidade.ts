@@ -13,6 +13,7 @@ interface JanelaComAxe {
 }
 
 export async function semViolacoesDeAcessibilidade(pagina: Page): Promise<void> {
+  await pagina.emulateMedia({ reducedMotion: 'reduce' });
   await pagina.addScriptTag({ path: CAMINHO_DO_AXE });
   const violacoes = await pagina.evaluate(
     async () => (await (globalThis as unknown as JanelaComAxe).axe.run()).violations,
