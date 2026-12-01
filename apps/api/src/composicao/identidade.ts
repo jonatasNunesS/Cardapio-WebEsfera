@@ -6,6 +6,7 @@ import {
   criarEnviadorDeEmailIndisponivel,
   criarEnviadorDeEmailEmPasta,
   criarEnviadorDeEmailNoConsole,
+  criarEnviadorDeEmailSes,
   criarRegistroDeTentativas,
   criarRepositorioDeAdmins,
   criarRepositorioDeContas,
@@ -27,7 +28,9 @@ export const ROTULO_DO_TOTP = 'Admin';
 
 function enviadorDeEmail(ambiente: AmbienteApi) {
   if (ambiente.APP_ENV !== 'local') {
-    return criarEnviadorDeEmailIndisponivel();
+    return ambiente.EMAIL_REMETENTE === undefined
+      ? criarEnviadorDeEmailIndisponivel()
+      : criarEnviadorDeEmailSes({ regiao: ambiente.SES_REGIAO, remetente: ambiente.EMAIL_REMETENTE });
   }
   const console = criarEnviadorDeEmailNoConsole();
   return ambiente.CAIXA_DE_EMAIL_LOCAL === undefined

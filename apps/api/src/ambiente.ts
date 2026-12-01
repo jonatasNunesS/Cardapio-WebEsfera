@@ -6,6 +6,8 @@ import {
 } from '@cardapio/config';
 import { z } from 'zod';
 
+const vazioComoAusente = (valor: unknown) => (valor === '' ? undefined : valor);
+
 export const esquemaAmbienteApi = esquemaAmbienteBase
   .extend({
     PORTA_API: z.coerce.number().int().min(1).max(65535),
@@ -19,10 +21,22 @@ export const esquemaAmbienteApi = esquemaAmbienteBase
     CHAVE_SESSAO_MESA: z.string().min(32),
     PROXIES_CONFIAVEIS: z.string().optional(),
     URL_SENTRY_DO_ADMIN: z.url().optional(),
-    CAIXA_DE_EMAIL_LOCAL: z.string().min(1).optional(),
+    CAIXA_DE_EMAIL_LOCAL: z.preprocess(vazioComoAusente, z.string().optional()),
+    EMAIL_REMETENTE: z.preprocess(vazioComoAusente, z.string().min(3).optional()),
+    SES_REGIAO: z.preprocess(
+      vazioComoAusente,
+      z
+        .string()
+        .regex(/^[a-z]{2}-[a-z]+-\d$/)
+        .default('sa-east-1'),
+    ),
     ...camposDoArmazenamento,
     ...camposDoMercadoPago,
     MP_WEBHOOK_SECRET: z.string().min(16),
+  })
+  .refine((ambiente) => ambiente.APP_ENV === 'local' || ambiente.EMAIL_REMETENTE !== undefined, {
+    path: ['EMAIL_REMETENTE'],
+    message: 'Fora do ambiente local, defina o remetente do Amazon SES',
   })
   .refine((ambiente) => ambiente.CAIXA_DE_EMAIL_LOCAL === undefined || ambiente.APP_ENV === 'local', {
     path: ['CAIXA_DE_EMAIL_LOCAL'],
