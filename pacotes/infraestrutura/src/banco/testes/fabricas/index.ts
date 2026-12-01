@@ -12,6 +12,7 @@ import {
   convites,
   codigosPareamentoTv,
   sessoesTv,
+  assinaturasPush,
   suspensoesRestaurante,
   itensPedido,
   pedidos,
@@ -371,6 +372,20 @@ export const FABRICAS: readonly Fabrica[] = [
         criadaEm: agora,
         ultimoUsoEm: agora,
         expiraEm: new Date(agora.getTime() + 86_400_000),
+      });
+    },
+  },
+  {
+    tabela: 'assinaturas_push',
+    colunaDoRestaurante: 'restaurante_id',
+    async criar(transacao, restauranteId) {
+      await transacao.insert(assinaturasPush).values({
+        restauranteId,
+        usuarioId: await criarUsuarioDeFabrica(transacao),
+        endpoint: `https://push.exemplo/${uuidv7()}`,
+        chaveP256dh: 'chave-p256dh',
+        chaveAuth: 'chave-auth',
+        criadaEm: new Date(),
       });
     },
   },
