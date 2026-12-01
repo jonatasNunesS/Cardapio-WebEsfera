@@ -28,23 +28,26 @@ const campos = (resultado: ReturnType<typeof esquemaAmbienteApi.safeParse>) =>
   resultado.success ? [] : resultado.error.issues.map((problema) => problema.path.join('.'));
 
 describe('ambiente da API: e-mail', () => {
-  it('fora do ambiente local exige o remetente do Amazon SES', () => {
-    expect(campos(esquemaAmbienteApi.safeParse(BASE))).toContain('EMAIL_REMETENTE');
+  it('fora do ambiente local exige o remetente e a chave do Resend', () => {
+    expect(campos(esquemaAmbienteApi.safeParse(BASE))).toEqual(
+      expect.arrayContaining(['EMAIL_REMETENTE', 'RESEND_CHAVE_API']),
+    );
   });
 
-  it('com remetente, a região padrão é São Paulo', () => {
+  it('com remetente e chave, o ambiente fora do local é aceito', () => {
     const lido = esquemaAmbienteApi.safeParse({
       ...BASE,
       EMAIL_REMETENTE: 'Cardápio <nao-responda@exemplo.com.br>',
+      RESEND_CHAVE_API: 're_chave_de_teste',
     });
     expect(campos(lido)).toEqual([]);
-    expect(lido.success && lido.data.SES_REGIAO).toBe('sa-east-1');
   });
 
   it('a caixa de e-mail local é recusada fora do ambiente local', () => {
     const lido = esquemaAmbienteApi.safeParse({
       ...BASE,
       EMAIL_REMETENTE: 'nao-responda@exemplo.com.br',
+      RESEND_CHAVE_API: 're_chave_de_teste',
       CAIXA_DE_EMAIL_LOCAL: '/tmp/caixa',
     });
     expect(campos(lido)).toContain('CAIXA_DE_EMAIL_LOCAL');
@@ -56,12 +59,12 @@ describe('ambiente da API: e-mail', () => {
       APP_ENV: 'local',
       CAIXA_DE_EMAIL_LOCAL: '',
       EMAIL_REMETENTE: '',
-      SES_REGIAO: '',
+      RESEND_CHAVE_API: '',
     });
     expect(campos(lido)).toEqual([]);
-    expect(lido.success && [lido.data.CAIXA_DE_EMAIL_LOCAL, lido.data.SES_REGIAO]).toEqual([
+    expect(lido.success && [lido.data.CAIXA_DE_EMAIL_LOCAL, lido.data.RESEND_CHAVE_API]).toEqual([
       undefined,
-      'sa-east-1',
+      undefined,
     ]);
   });
 });

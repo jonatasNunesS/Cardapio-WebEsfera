@@ -7,7 +7,7 @@ export {
   criarEnviadorDeEmailNoConsole,
 } from './email.ts';
 export { criarEnviadorDeEmailIndisponivel } from './email-indisponivel.ts';
-export { criarEnviadorDeEmailSes } from './email-ses.ts';
+export { criarEnviadorDeEmailResend } from './email-resend.ts';
 export type { EnviadorDeEmailDeTeste } from './email.ts';
 export { geradorDeSegredos } from './segredos-cripto.ts';
 export { carregarSenhasVazadas } from './senhas-vazadas.ts';
