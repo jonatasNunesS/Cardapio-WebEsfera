@@ -5,6 +5,7 @@ import { CABECALHO_CSRF } from '@cardapio/contratos';
 import type {
   AssinanteTempoReal,
   DependenciasDaEquipe,
+  DependenciasDasTelasTv,
   DependenciasDoAtendimento,
   DependenciasDosPedidos,
   DependenciasDaAssinatura,
@@ -33,6 +34,8 @@ import { registrarMidiaNoPainel } from '../rotas/midia-painel.ts';
 import { registrarPainelDeFilas, type OpcoesDoPainelDeFilas } from '../rotas/filas.ts';
 import { registrarRotasDoPainel } from '../rotas/painel.ts';
 import { registrarFilaNoPainel } from '../rotas/fila-painel.ts';
+import { registrarTelasTvNoPainel } from '../rotas/telas-tv-painel.ts';
+import { registrarTv } from '../rotas/tv.ts';
 import {
   registrarAceiteDoConvite,
   registrarPlataformaNoAdmin,
@@ -55,6 +58,7 @@ export interface OpcoesDeIdentidade {
 
 export interface OpcoesDoTempoReal {
   readonly equipe: DependenciasDaEquipe;
+  readonly telasTv: DependenciasDasTelasTv;
   readonly assinante: AssinanteTempoReal;
   readonly hostPublico: string;
 }
@@ -137,6 +141,8 @@ function registrarTempoReal(
   void escopo.register((painel, _opcoes, pronto) => {
     painel.addHook('onRequest', apenasNoHost(opcoes.hosts.painel));
     registrarFilaNoPainel(painel, opcoes.dependencias, tempoReal.equipe, tempoReal.assinante);
+    registrarTelasTvNoPainel(painel, opcoes.dependencias, tempoReal.telasTv);
+    registrarTv(painel, tempoReal.telasTv, tempoReal.assinante);
     pronto();
   });
   registrarTempoRealDaMesa(escopo, tempoReal.assinante, tempoReal.hostPublico);

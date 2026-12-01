@@ -9,6 +9,7 @@ export {
 export { criarEnviadorDeEmailIndisponivel } from './email-indisponivel.ts';
 export { criarEnviadorDeEmailResend } from './email-resend.ts';
 export type { EnviadorDeEmailDeTeste } from './email.ts';
+export { geradorDeCodigoDeTv } from './codigo-de-tv.ts';
 export { geradorDeSegredos } from './segredos-cripto.ts';
 export { carregarSenhasVazadas } from './senhas-vazadas.ts';
 export { autenticadorTotp, EMISSOR_DO_TOTP } from './totp-otplib.ts';

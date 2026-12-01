@@ -7,6 +7,7 @@ export interface OpcoesDoFluxo {
   readonly restauranteId: string;
   readonly filtrar: (aviso: AvisoTempoReal) => Readonly<Record<string, unknown>> | null;
   readonly batimentoMs?: number;
+  readonly continuaValido?: () => Promise<boolean>;
 }
 
 // O fluxo só avisa; o cliente reconsulta o estado a cada aviso e a cada reconexão: docs/adr/0018-tempo-real-fila-e-admin.md
@@ -44,9 +45,22 @@ export async function abrirFluxoSse(
     connection: 'keep-alive',
   });
   saida.write(`retry: 3000\nevent: ${EVENTO_SSE_PRONTO}\ndata: {}\n\n`);
-  const batimento = setInterval(
-    () => saida.write(': batimento\n\n'),
-    opcoes.batimentoMs ?? INTERVALO_DO_BATIMENTO_SSE_MS,
-  );
+  const conferir = opcoes.continuaValido;
+  const batimento = setInterval(() => {
+    saida.write(': batimento\n\n');
+    if (conferir !== undefined) {
+      conferir().then(
+        (valido) => {
+          if (!valido) {
+            encerrar();
+          }
+        },
+        (erro: unknown) => {
+          requisicao.log.error({ err: erro }, 'falha ao conferir a sessão do fluxo SSE');
+          encerrar();
+        },
+      );
+    }
+  }, opcoes.batimentoMs ?? INTERVALO_DO_BATIMENTO_SSE_MS);
   requisicao.raw.on('close', encerrar);
 }

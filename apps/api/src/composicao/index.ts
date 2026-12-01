@@ -38,7 +38,7 @@ export function comporApi(ambiente: AmbienteApi, opcoes: OpcoesDaComposicao = {}
   const armazenamento = armazenamentoDoAmbiente(ambiente);
   const cobranca = comporCobranca(ambiente, banco, redis, relatorDeErrosSentry);
   const identidade = comporIdentidade(ambiente, banco, logger);
-  const tempoReal = comporTempoReal(ambiente, banco, relatorDeErrosSentry);
+  const tempoReal = comporTempoReal(ambiente, banco, relatorDeErrosSentry, identidade);
   const servidor = construirServidor({
     logger,
     ambiente: ambiente.APP_ENV,

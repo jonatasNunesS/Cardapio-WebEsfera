@@ -13,3 +13,4 @@ export { obterFilaDaTv } from './tv/obter-fila-da-tv.ts';
 export { parearTv, type EntradaDoPareamento } from './tv/parear-tv.ts';
 export { revogarTelaDeTv } from './tv/revogar-tela-de-tv.ts';
 export { validarSessaoDeTv } from './tv/validar-sessao-de-tv.ts';
+export { INATIVIDADE_MAXIMA_DA_TELA_TV_MS } from '@cardapio/dominio';

@@ -4,6 +4,7 @@ import type { FastifyReply } from 'fastify';
 export const COOKIES = {
   painel: '__Host-sessao_painel',
   admin: '__Host-sessao_admin',
+  tv: '__Host-sessao_tv',
   csrf: '__Host-csrf',
 } as const;
 
