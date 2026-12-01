@@ -33,7 +33,7 @@ pnpm dev                             # painel (5173), admin (5174) e cardápio (
 
 Um app só: `pnpm --filter @cardapio/painel dev` (ou `admin`, `cardapio`).
 
-Para o plano (seção 6), em outro terminal:
+Para o plano (seção 7), em outro terminal:
 
 ```sh
 HOST_MERCADO_PAGO_FALSO=0.0.0.0 pnpm mp:falso
@@ -148,7 +148,25 @@ anônima, como cliente.
     - Esperado: abre uma sessão nova. A tela de agradecimento só aparece
       para quem estava na mesa encerrada.
 
-## 6. Plano com o Mercado Pago falso
+## 6. Modo TV e notificações
+
+1. **Parear uma TV.** No painel, em **Fila**, abra **Telas da fila**, dê um
+   nome e clique em **Gerar código**. Numa janela anônima (a "TV"), abra
+   `http://painel.localhost:5173/tv` e digite o código.
+   - Esperado: a fila em tela cheia, no tema escuro, com "Ao vivo".
+   - Faça um pedido na mesa: ele aparece na TV sem valores nem nomes.
+2. **Revogar.** Em **Telas da fila**, clique em **Revogar**. Recarregue a TV.
+   - Esperado: a TV volta para a tela de código.
+3. **Push.** Gere as chaves com o comando do [runbook de push](push.md),
+   ponha as três variáveis `VAPID_*` no `.env` e reinicie a API e o worker.
+   No painel, em **Fila**, toque em **Ligar notificações neste aparelho**. Com
+   outra aba em foco, faça um chamado na mesa.
+   - Esperado: a notificação "Mesa N chamou o garçom". Com a fila em foco,
+     nenhuma notificação.
+   - O service worker só existe no build (`pnpm --filter @cardapio/painel
+build` e `preview`), não no `pnpm dev`.
+
+## 7. Plano com o Mercado Pago falso
 
 Com o falso de pé (seção 2):
 
@@ -171,7 +189,7 @@ Com o falso de pé (seção 2):
 
 Mais detalhes no [runbook de pagamentos](pagamentos.md).
 
-## 7. Quando algo não aparece
+## 8. Quando algo não aparece
 
 - **A fila não recebe nada:** confira se o worker está de pé
   (`docker compose ps`). É ele quem publica a outbox no Redis. Os logs do
