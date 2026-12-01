@@ -56,7 +56,7 @@ interface LinhaDoChamado extends Record<string, unknown> {
   readonly criado_em: string;
 }
 
-async function pedidosDaFila(transacao: Transacao, agora: Date): Promise<PedidoNaFila[]> {
+export async function pedidosDaFila(transacao: Transacao, agora: Date): Promise<PedidoNaFila[]> {
   const { rows } = await transacao.execute<LinhaDoPedido>(sql`
     SELECT p.id, p.numero, p.situacao, m.numero AS mesa_numero, p.sessao_mesa_id, p.total_centavos, p.criado_em,
       (SELECT coalesce(json_agg(json_build_object('nome', i.nome_no_momento, 'quantidade', i.quantidade,
@@ -79,7 +79,7 @@ async function pedidosDaFila(transacao: Transacao, agora: Date): Promise<PedidoN
   }));
 }
 
-async function chamadosDaFila(transacao: Transacao, agora: Date): Promise<ChamadoNaFila[]> {
+export async function chamadosDaFila(transacao: Transacao, agora: Date): Promise<ChamadoNaFila[]> {
   const { rows } = await transacao.execute<LinhaDoChamado>(sql`
     SELECT c.id, c.tipo, c.situacao, m.numero AS mesa_numero, c.sessao_mesa_id, c.criado_em
     FROM chamados c JOIN mesas m ON m.id = c.mesa_id

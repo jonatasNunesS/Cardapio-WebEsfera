@@ -32,4 +32,5 @@ export {
 export { criarRepositorioDePedidos } from './pedidos/repositorio-de-pedidos.ts';
 export { criarRepositorioDeAtendimento } from './atendimento/repositorio-de-atendimento.ts';
 export { criarRepositorioDaEquipe } from './equipe/repositorio-da-equipe.ts';
+export { criarRepositorioDeTelasTv } from './equipe/repositorio-de-telas-tv.ts';
 export { criarRepositorioDaPlataforma } from './plataforma/repositorio-da-plataforma.ts';

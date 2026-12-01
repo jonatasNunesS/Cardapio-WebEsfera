@@ -1,4 +1,4 @@
-export type TipoDeAlvo = 'email' | 'ip' | 'segundo_fator';
+export type TipoDeAlvo = 'email' | 'ip' | 'segundo_fator' | 'pareamento_tv';
 
 export interface Tentativas {
   readonly falhas: number;
@@ -11,6 +11,7 @@ export const FALHAS_LIVRES: Readonly<Record<TipoDeAlvo, number>> = {
   email: 5,
   ip: 20,
   segundo_fator: 5,
+  pareamento_tv: 10,
 };
 
 export const ESPERA_MAXIMA_MS = 60 * MINUTO;

@@ -10,6 +10,8 @@ import {
   cobrancas,
   contadoresPedido,
   convites,
+  codigosPareamentoTv,
+  sessoesTv,
   suspensoesRestaurante,
   itensPedido,
   pedidos,
@@ -338,6 +340,37 @@ export const FABRICAS: readonly Fabrica[] = [
         hashToken: uuidv7().replaceAll('-', '').padEnd(64, '0'),
         criadoPor: await administradorDaFabrica(),
         expiraEm: new Date(Date.now() + 3600_000),
+      });
+    },
+  },
+  {
+    tabela: 'codigos_pareamento_tv',
+    colunaDoRestaurante: 'restaurante_id',
+    async criar(transacao, restauranteId) {
+      const agora = new Date();
+      await transacao.insert(codigosPareamentoTv).values({
+        restauranteId,
+        hashCodigo: uuidv7().replaceAll('-', '').padEnd(64, '0'),
+        nome: 'TV de fábrica',
+        criadoPor: await criarUsuarioDeFabrica(transacao),
+        criadoEm: agora,
+        expiraEm: new Date(agora.getTime() + 600_000),
+      });
+    },
+  },
+  {
+    tabela: 'sessoes_tv',
+    colunaDoRestaurante: 'restaurante_id',
+    async criar(transacao, restauranteId) {
+      const agora = new Date();
+      await transacao.insert(sessoesTv).values({
+        restauranteId,
+        hashId: uuidv7().replaceAll('-', '').padEnd(64, '0'),
+        nome: 'TV de fábrica',
+        pareadaPor: await criarUsuarioDeFabrica(transacao),
+        criadaEm: agora,
+        ultimoUsoEm: agora,
+        expiraEm: new Date(agora.getTime() + 86_400_000),
       });
     },
   },

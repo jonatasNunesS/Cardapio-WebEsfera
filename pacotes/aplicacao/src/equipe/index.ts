@@ -5,3 +5,11 @@ export { encerrarSessaoDeMesa } from './casos-de-uso/encerrar-sessao-de-mesa.ts'
 export { obterFila } from './casos-de-uso/obter-fila.ts';
 export type { DependenciasDaEquipe } from './dependencias.ts';
 export type * from './portas/repositorio-da-equipe.ts';
+export type * from './portas/repositorio-de-telas-tv.ts';
+export type { DependenciasDasTelasTv } from './tv/dependencias.ts';
+export { gerarCodigoDeTv, type CodigoDeTvGerado } from './tv/gerar-codigo-de-tv.ts';
+export { listarTelasDeTv } from './tv/listar-telas-de-tv.ts';
+export { obterFilaDaTv } from './tv/obter-fila-da-tv.ts';
+export { parearTv, type EntradaDoPareamento } from './tv/parear-tv.ts';
+export { revogarTelaDeTv } from './tv/revogar-tela-de-tv.ts';
+export { validarSessaoDeTv } from './tv/validar-sessao-de-tv.ts';

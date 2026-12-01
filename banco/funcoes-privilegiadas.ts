@@ -247,4 +247,20 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
       'Para reenviar o convite, o admin precisa do nome e do e-mail do dono do restaurante do contexto; usuarios não tem restaurante_id.',
     adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
   },
+  {
+    nome: 'app.parear_tv',
+    argumentos: 'p_hash_codigo text, p_hash_sessao text, p_agora timestamptz, p_expira_em timestamptz',
+    papel: 'app_runtime',
+    motivo:
+      'A TV ainda não tem sessão nem restaurante no contexto; consome o código de pareamento pelo hash, uma vez, e cria a sessão de TV do restaurante do código.',
+    adr: 'docs/adr/0019-modo-tv-pwa-e-push.md',
+  },
+  {
+    nome: 'app.usar_sessao_tv',
+    argumentos: 'p_hash_sessao text, p_agora timestamptz, p_expira_em timestamptz',
+    papel: 'app_runtime',
+    motivo:
+      'O restaurante da TV vem da própria sessão de TV, achada pelo hash do cookie antes de haver restaurante no contexto; renova o prazo de inatividade.',
+    adr: 'docs/adr/0019-modo-tv-pwa-e-push.md',
+  },
 ];
