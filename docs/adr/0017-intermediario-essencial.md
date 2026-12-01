@@ -1,6 +1,7 @@
 # ADR 0017: Intermediário, o essencial para o piloto
 
-- Situação: parte A aceita; parte B proposta
+- Situação: substituído pelo [ADR 0018](0018-tempo-real-fila-e-admin.md) em 2026-12-01: o
+  código foi incorporado à main, sem a trilha separada nem os atalhos abaixo.
 - Data: 2026-10-31
 
 ## Contexto

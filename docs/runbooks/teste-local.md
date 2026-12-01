@@ -108,9 +108,11 @@ anônima, como cliente.
    com o admin semeado e o código de `pnpm totp:local`. Abra **Restaurantes**
    e crie, por exemplo, "Bar Teste", slug `bar-teste`, com o e-mail
    `novo-dono@local.cardapio.dev`.
-   - Esperado: o restaurante aparece em `Teste`, com 10 dias, e o link do
-     convite aparece uma vez.
-2. **Dono aceita o convite.** Abra o link do convite numa janela anônima (é
+   - Esperado: o restaurante aparece em `Teste`, com 10 dias, e a tela diz
+     que o convite foi enviado.
+2. **Dono aceita o convite.** No ambiente local, o e-mail do convite sai no
+   log da API: `docker compose logs api | grep -A6 "e-mail local"`. Abra o
+   link dele numa janela anônima (é
    `http://painel.localhost:5173/convite#token=...`). Crie a senha, entre com
    o e-mail e essa senha.
    - Esperado: o painel abre no restaurante "Bar Teste".

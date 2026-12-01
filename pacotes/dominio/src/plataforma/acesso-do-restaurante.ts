@@ -15,7 +15,7 @@ export interface AcessoDoRestaurante {
 export const MOTIVO_DO_ADMIN = { minimo: 3, maximo: 500 } as const;
 const MILISSEGUNDOS_POR_DIA = 86_400_000;
 
-// Ponto único: inadimplência e suspensão aberta decidem juntas: docs/adr/0017-intermediario-essencial.md
+// Ponto único: inadimplência e suspensão aberta decidem juntas: docs/adr/0018-tempo-real-fila-e-admin.md
 export function podeReceberPedidos(acesso: AcessoDoRestaurante): boolean {
   return !acesso.suspenso && podeReceberPedido(acesso.situacao);
 }

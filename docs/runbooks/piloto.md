@@ -1,6 +1,6 @@
 # Runbook: piloto
 
-Decisões e motivos no [ADR 0017](../adr/0017-intermediario-essencial.md). Aqui
+Decisões e motivos no [ADR 0018](../adr/0018-tempo-real-fila-e-admin.md). Aqui
 ficam os passos.
 
 Todo passo do admin exige a sessão de admin com segundo fator
@@ -15,17 +15,19 @@ Todo passo do admin exige a sessão de admin com segundo fator
    - e-mail do dono.
 2. Clique em **Criar e gerar convite**. O restaurante nasce em `teste`, com
    10 dias, e aparece na lista.
-3. Copie o link do convite que aparece na tela. Ele **não aparece de novo**,
-   vale por **72 horas** e funciona **uma vez só**.
-4. Mande o link ao dono por um canal direto (WhatsApp ou e-mail pessoal). Não
-   cole o link em grupo nem em chamado.
-5. O dono abre o link, cria a senha e entra pelo painel com o e-mail e essa
+3. O convite vai por e-mail ao dono. O link vale por **72 horas** e funciona
+   **uma vez só**. O admin não vê o link.
+4. O dono abre o link, cria a senha e entra pelo painel com o e-mail e essa
    senha.
+
+Sem provedor de e-mail configurado (até o M17), o envio falha com "serviço
+indisponível". O restaurante continua criado; quando o provedor existir,
+reenvie o convite pela página do restaurante.
 
 ### Quando o convite falha
 
 - **"Este convite expirou, já foi usado ou foi trocado por um novo"**: abra o
-  restaurante no admin e clique em **Gerar novo convite**. O anterior deixa de
+  restaurante no admin e clique em **Reenviar convite**. O anterior deixa de
   valer na hora.
 - **E-mail já tem conta**: o admin recusa a criação. Use outro e-mail, ou peça
   ao dono que crie o restaurante pelo próprio painel.
