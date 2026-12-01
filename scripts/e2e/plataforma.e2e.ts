@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 import { consultarComUrl } from '../../pacotes/infraestrutura/src/testes.ts';
 import { demonstrar, semViolacoesDeAcessibilidade } from './acessibilidade.ts';
 import { semearRestaurante } from './cliente-apoio.ts';
+import { linkDoConvitePara } from './caixa-de-email.ts';
 import { URL_DO_ADMIN, URL_DO_CARDAPIO, URL_DO_PAINEL } from './playwright.config.ts';
 
 test.use({ serviceWorkers: 'block' });
@@ -62,10 +63,11 @@ test('admin cria restaurante com convite; o dono cria a senha e entra no painel'
   await pagina.getByLabel('Endereço (slug)').fill(`brasa-convite-${sufixo}`);
   await pagina.getByLabel('E-mail do dono').fill(email);
   await pagina.getByRole('button', { name: 'Criar e gerar convite' }).click();
-  const link = (await pagina.getByText(/\/convite#token=/).textContent()) ?? '';
+  await expect(pagina.getByText(`Mandamos o convite para ${email}.`, { exact: false })).toBeVisible();
+  const link = linkDoConvitePara(email);
   await expect(pagina.getByRole('link', { name: `Brasa Convite ${sufixo}` })).toBeVisible();
   await semViolacoesDeAcessibilidade(pagina);
-  await demonstrar(pagina, '04-admin-restaurante-criado', 'intermediario');
+  await demonstrar(pagina, '04-admin-restaurante-criado', 'm15');
 
   const dono = await (await navegador.newContext()).newPage();
   await dono.goto(link.replace(/^https?:\/\/[^/]+/, URL_DO_PAINEL));
@@ -99,7 +101,7 @@ test('admin suspende: o cliente vê o cardápio mas o pedido é recusado; reativ
   await admin.getByRole('button', { name: 'Suspender restaurante' }).click();
   await expect(admin.getByText('Situação: Suspenso')).toBeVisible();
   await semViolacoesDeAcessibilidade(admin);
-  await demonstrar(admin, '05-admin-restaurante-suspenso', 'intermediario');
+  await demonstrar(admin, '05-admin-restaurante-suspenso', 'm15');
 
   await cliente.goto(`${URL_DO_CARDAPIO}${restaurante.caminho}`);
   await cliente.getByRole('button', { name: 'Ver cardápio' }).click();

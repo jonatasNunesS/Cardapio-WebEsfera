@@ -50,7 +50,7 @@ test('pedido e chamado chegam ao vivo na fila; o cliente vê cada mudança sem r
   await expect(enviados.getByText('Mesa 12 · Pedido 1')).toBeVisible();
   await expect(painel.getByRole('status').filter({ hasText: 'Novo pedido na fila.' })).toBeVisible();
   await semViolacoesDeAcessibilidade(painel);
-  await demonstrar(painel, '01-fila-novo-pedido', 'intermediario');
+  await demonstrar(painel, '01-fila-novo-pedido', 'm13');
 
   await painel.getByRole('button', { name: 'Começar preparo do pedido 1' }).click();
   await expect(cliente.getByText('Em preparo (agora)')).toBeVisible();
@@ -64,14 +64,14 @@ test('pedido e chamado chegam ao vivo na fila; o cliente vê cada mudança sem r
   await painel.getByRole('button', { name: 'Assumir mesa 12' }).click();
   await expect(cliente.getByText('Alguém da equipe está vindo até a mesa.')).toBeVisible();
   await semViolacoesDeAcessibilidade(painel);
-  await demonstrar(painel, '02-fila-chamado-assumido', 'intermediario');
+  await demonstrar(painel, '02-fila-chamado-assumido', 'm13');
 
   await painel.getByRole('button', { name: 'Encerrar mesa 12' }).click();
   await expect(painel.getByText(/tem 1 pedido\(s\) e 1 chamado\(s\) em aberto/)).toBeVisible();
   await semViolacoesDeAcessibilidade(painel);
   await painel.getByRole('button', { name: 'Encerrar mesmo assim' }).click();
   await expect(cliente.getByRole('heading', { level: 1, name: /Obrigado/ })).toBeVisible();
-  await demonstrar(cliente, '03-cliente-obrigado', 'intermediario');
+  await demonstrar(cliente, '03-cliente-obrigado', 'm13');
 });
 
 test('com o SSE bloqueado, o polling de 10 s mostra a mudança sem recarregar', async ({ page: cliente }) => {
