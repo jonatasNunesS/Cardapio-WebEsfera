@@ -15,14 +15,20 @@ Todo passo do admin exige a sessão de admin com segundo fator
    - e-mail do dono.
 2. Clique em **Criar e gerar convite**. O restaurante nasce em `teste`, com
    10 dias, e aparece na lista.
-3. O convite vai por e-mail ao dono. O link vale por **72 horas** e funciona
-   **uma vez só**. O admin não vê o link.
+3. O convite vai por e-mail ao dono, pelo Amazon SES (ver
+   [email.md](email.md)). O link vale por **72 horas** e funciona **uma vez
+   só**.
 4. O dono abre o link, cria a senha e entra pelo painel com o e-mail e essa
    senha.
 
-Sem provedor de e-mail configurado (até o M17), o envio falha com "serviço
-indisponível". O restaurante continua criado; quando o provedor existir,
-reenvie o convite pela página do restaurante.
+Se o e-mail não chegar, use uma das duas saídas na página do restaurante:
+
+- **Reenviar convite:** manda um convite novo pelo e-mail.
+- **Copiar link do convite:** gera um convite novo e mostra o link **uma vez**,
+  para mandar por um canal direto com o dono (WhatsApp, por exemplo). Não cole
+  em grupo nem em chamado. Fica na auditoria como `convite.copiar_link`.
+
+As duas invalidam o convite anterior na hora.
 
 ### Quando o convite falha
 
@@ -74,7 +80,8 @@ SELECT criado_em, autor_tipo, autor_id, acao, motivo
 Ações registradas:
 
 - `restaurante.criar`;
-- `convite.gerar`;
+- `convite.gerar` (e-mail);
+- `convite.copiar_link` (link copiado pelo admin);
 - `convite.aceitar`;
 - `restaurante.suspender`;
 - `restaurante.reativar`;

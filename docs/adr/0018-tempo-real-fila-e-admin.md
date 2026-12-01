@@ -138,18 +138,60 @@ não muda.
 ### Convite
 
 O convite vai ao dono pela porta `EnviadorDeEmail` do M04, a mesma da
-redefinição de senha. Não há mais link mostrado ao admin. O link leva o token
-depois de `#`, para não entrar em logs de servidor nem em `Referer`. A tela
-`/convite` do painel cria a senha, com as mesmas regras de senha nova (formato
-e lista de vazadas).
+redefinição de senha. O link leva o token depois de `#`, para não entrar em
+logs de servidor nem em `Referer`. A tela `/convite` do painel cria a senha,
+com as mesmas regras de senha nova (formato e lista de vazadas).
 
 - **Ambiente local:** o e-mail sai no console da API. Com `CAIXA_DE_EMAIL_LOCAL`,
   cada e-mail também é gravado como JSON nessa pasta. Os testes de API e o e2e
   leem o convite de lá. A variável é recusada fora de `APP_ENV=local`.
-- **Fora do ambiente local:** até o M17 escolher o provedor de e-mail, o envio
-  falha com `EMAIL_ENVIAR_FALHOU` (503). O restaurante já criado continua
-  criado, e o admin reenvia o convite pela página do restaurante quando o
-  provedor existir. A redefinição de senha tem a mesma dependência.
+- **Fora do ambiente local:** Amazon SES (próxima seção), obrigatório: sem
+  `EMAIL_REMETENTE`, a API não sobe.
+- **Reserva ao e-mail: copiar link.** Na página do restaurante, o admin pode
+  gerar o link do convite para mandar por outro canal. Cada cópia é um convite
+  novo, que invalida o anterior (também o do e-mail). O link aparece uma vez, na
+  resposta e na tela, e nunca é guardado: no banco fica só o hash. A auditoria
+  separa os canais: `convite.gerar` para o e-mail e `convite.copiar_link` para o
+  link.
+
+### Provedor de e-mail: Amazon SES em São Paulo
+
+Comparação feita na documentação oficial em 2026-12-01:
+
+|                 | Resend                                                             | Amazon SES                                                                         | Brevo                                                                  |
+| --------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Grátis          | 3.000/mês, 100/dia                                                 | sem cota grátis informada na página de preço                                       | 300/dia                                                                |
+| Pago            | Pro US$ 20/mês com 50.000; extra US$ 0,90/1.000                    | US$ 0,16/1.000 (até 10 M/mês, plano Essentials)                                    | a partir de 5.000/mês; preço na página depende de JavaScript, não lido |
+| Envio no Brasil | região `sa-east-1` disponível, mas os dados da conta ficam nos EUA | região `sa-east-1` (São Paulo), conta e dados na região                            | não informado nas páginas lidas                                        |
+| Domínio         | DKIM e SPF por `TXT` e `MX` ou `CNAME`; return-path `send.`        | Easy DKIM por `CNAME` (2048 bits); MAIL FROM próprio com SPF `TXT` e `MX`          | artigo de autenticação recusou o acesso (403)                          |
+| Entrada         | sem sandbox                                                        | sandbox por região: só destinatários verificados, 200/dia, 1/s, até pedir produção | conta aprovada antes de enviar                                         |
+
+Escolha: **Amazon SES em `sa-east-1`**. É o mais barato no nosso volume (cerca
+de US$ 0,50 por 3.000 e-mails), o único com conta e dados em São Paulo (melhor
+para a LGPD) e o projeto já usa o SDK da AWS para o armazenamento. O custo é a
+burocracia de sair do sandbox, feita uma vez antes do piloto.
+
+O adaptador usa o `@aws-sdk/client-sesv2` (mesma versão do cliente S3) com a
+chamada `SendEmail` e `Content.Simple` em texto. As credenciais vêm da cadeia
+padrão do SDK, nunca do código. Uma falha vira `EMAIL_ENVIAR_FALHOU` (503), com
+a causa do SES no Sentry. Passo a passo de domínio e sandbox em
+[email.md](../runbooks/email.md).
+
+Fontes:
+
+- https://resend.com/pricing
+- https://resend.com/docs/dashboard/domains/regions
+- https://resend.com/docs/add-a-domain.md
+- https://resend.com/docs/api-reference/rate-limit.md
+- https://aws.amazon.com/ses/pricing/
+- https://docs.aws.amazon.com/general/latest/gr/ses.html
+- https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html
+- https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-spf.html
+- https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html
+- https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html
+- https://www.brevo.com/pricing/
+- https://developers.brevo.com/reference/sendtransacemail
+- Não acessível (403): https://help.brevo.com/hc/en-us/articles/12163873383186
 
 ### Quem entra no admin
 
@@ -164,7 +206,6 @@ mostra o link.
 
 ## Fora de escopo deste ADR
 
-- provedor de e-mail (M17);
 - modo TV, PWA, push e a meta de 300 painéis (M13);
 - detalhe completo, suporte auditado e Bull Board no admin (M15);
 - papéis garçom e cozinha (V1.1).
@@ -175,5 +216,5 @@ mostra o link.
   segura um socket por aba.
 - O proxy da frente precisa de `X-Accel-Buffering: no`, já enviado, e de um
   timeout de leitura acima de 25 s.
-- Sem provedor de e-mail, um restaurante criado pelo admin fora do ambiente
-  local não recebe o convite até o M17.
+- Antes do piloto, o domínio de envio precisa de DKIM, SPF e DMARC
+  configurados, e a conta do SES precisa sair do sandbox em `sa-east-1`.
