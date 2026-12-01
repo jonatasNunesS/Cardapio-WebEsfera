@@ -22,9 +22,10 @@ pendurada na parede não pode receber uma sessão que pode tudo.
    - mostrado uma vez, com só o hash SHA-256 no banco;
    - vale 10 minutos e funciona uma vez só.
 2. **Limite de tentativas.** O pareamento é a única entrada sem sessão. Cada
-   IP (guardado pelo hash) tem até 10 falhas em 15 minutos; depois disso, a
-   resposta é 429, com `Retry-After`. Um código certo zera as falhas daquele
-   IP. Com 40 bits e esse limite, adivinhar um código válido dentro dos 10
+   IP (guardado pelo hash) tem 10 falhas livres. Depois disso, vale a mesma
+   regra do login: a resposta é 429, com `Retry-After`, e a espera começa em
+   1 minuto e dobra a cada nova falha, até 1 hora. As falhas são esquecidas
+   24 horas depois da última. Um código certo zera as falhas daquele IP. Com 40 bits e esse limite, adivinhar um código válido dentro dos 10
    minutos é impraticável.
 3. **Sessão de TV.** Fica numa tabela própria, `sessoes_tv`, separada de
    `sessoes`. Ela não reaproveita a sessão do painel e não tem usuário.
