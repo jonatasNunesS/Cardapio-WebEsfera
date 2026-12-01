@@ -4,7 +4,9 @@ import {
   criarCifraAesGcm,
   criarCofreArgon2,
   criarEnviadorDeEmailIndisponivel,
+  criarEnviadorDeEmailEmPasta,
   criarEnviadorDeEmailNoConsole,
+  criarEnviadorDeEmailResend,
   criarRegistroDeTentativas,
   criarRepositorioDeAdmins,
   criarRepositorioDeContas,
@@ -25,7 +27,16 @@ import type { DependenciasDeIdentidade } from '../identidade/dependencias.ts';
 export const ROTULO_DO_TOTP = 'Admin';
 
 function enviadorDeEmail(ambiente: AmbienteApi) {
-  return ambiente.APP_ENV === 'local' ? criarEnviadorDeEmailNoConsole() : criarEnviadorDeEmailIndisponivel();
+  if (ambiente.APP_ENV !== 'local') {
+    const { EMAIL_REMETENTE: remetente, RESEND_CHAVE_API: chaveApi } = ambiente;
+    return remetente === undefined || chaveApi === undefined
+      ? criarEnviadorDeEmailIndisponivel()
+      : criarEnviadorDeEmailResend({ chaveApi, remetente });
+  }
+  const console = criarEnviadorDeEmailNoConsole();
+  return ambiente.CAIXA_DE_EMAIL_LOCAL === undefined
+    ? console
+    : criarEnviadorDeEmailEmPasta(ambiente.CAIXA_DE_EMAIL_LOCAL, console);
 }
 
 export function comporIdentidade(

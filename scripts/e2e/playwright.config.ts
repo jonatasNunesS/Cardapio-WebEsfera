@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 export const PORTAS = { api: 3100, painel: 5173, admin: 5174, cardapio: 5175, mercadoPago: 3999 } as const;
@@ -37,7 +38,10 @@ const AMBIENTE_DO_WORKER = {
   ...MERCADO_PAGO,
 };
 
+export const CAIXA_DE_EMAIL_E2E = path.join(import.meta.dirname, 'resultados', 'caixa-de-email');
+
 const AMBIENTE_DA_API = {
+  CAIXA_DE_EMAIL_LOCAL: CAIXA_DE_EMAIL_E2E,
   ...ARMAZENAMENTO,
   NODE_ENV: 'development',
   APP_ENV: 'local',

@@ -25,6 +25,7 @@ export interface PedidoGuardado {
 
 export interface EstadoParaPedido {
   readonly situacaoDoRestaurante: SituacaoDoRestaurante;
+  readonly suspenso: boolean;
   readonly fusoHorario: string;
   readonly horarios: readonly Horario[];
   readonly pratos: ReadonlyMap<string, PratoParaPedido>;

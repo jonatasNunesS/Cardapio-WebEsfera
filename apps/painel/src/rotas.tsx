@@ -1,4 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
+import { TelaDoConvite } from './convite/TelaDoConvite.tsx';
+import { TelaFila } from './fila/TelaFila.tsx';
 import { Cardapio } from './telas/Cardapio.tsx';
 import { CriarConta } from './telas/CriarConta.tsx';
 import { CriarRestaurante } from './telas/CriarRestaurante.tsx';
@@ -18,6 +20,7 @@ export function criarRotas() {
     { path: '/criar-conta', Component: CriarConta },
     { path: '/esqueci-a-senha', Component: EsqueciASenha },
     { path: '/redefinir-senha', Component: RedefinirSenha },
+    { path: '/convite', Component: TelaDoConvite },
     {
       path: '/criar-restaurante',
       element: (
@@ -33,6 +36,10 @@ export function criarRotas() {
     {
       path: '/cardapio/pratos/:id',
       element: <ComRestaurante>{() => <EditarPrato />}</ComRestaurante>,
+    },
+    {
+      path: '/fila',
+      element: <ComRestaurante>{() => <TelaFila />}</ComRestaurante>,
     },
     {
       path: '/mesas',

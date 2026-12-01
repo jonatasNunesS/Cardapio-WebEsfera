@@ -3,6 +3,8 @@ import csrf from '@fastify/csrf-protection';
 import rateLimit, { type RateLimitPluginOptions } from '@fastify/rate-limit';
 import { CABECALHO_CSRF } from '@cardapio/contratos';
 import type {
+  AssinanteTempoReal,
+  DependenciasDaEquipe,
   DependenciasDoAtendimento,
   DependenciasDosPedidos,
   DependenciasDaAssinatura,
@@ -30,6 +32,13 @@ import { registrarMesasNoPainel } from '../rotas/mesas-painel.ts';
 import { registrarMidiaNoPainel } from '../rotas/midia-painel.ts';
 import { registrarPainelDeFilas, type OpcoesDoPainelDeFilas } from '../rotas/filas.ts';
 import { registrarRotasDoPainel } from '../rotas/painel.ts';
+import { registrarFilaNoPainel } from '../rotas/fila-painel.ts';
+import {
+  registrarAceiteDoConvite,
+  registrarPlataformaNoAdmin,
+  type OpcoesDaPlataforma,
+} from '../rotas/plataforma-admin.ts';
+import { registrarTempoRealDaMesa } from '../rotas/tempo-real-mesa.ts';
 import type { DependenciasDeIdentidade, HostsDosApps } from './dependencias.ts';
 
 export interface OpcoesDeIdentidade {
@@ -40,6 +49,14 @@ export interface OpcoesDeIdentidade {
   readonly cardapio?: OpcoesDoCardapio;
   readonly mesas?: OpcoesDasMesas;
   readonly cobranca?: OpcoesDaCobranca;
+  readonly tempoReal?: OpcoesDoTempoReal;
+  readonly plataforma?: OpcoesDaPlataforma;
+}
+
+export interface OpcoesDoTempoReal {
+  readonly equipe: DependenciasDaEquipe;
+  readonly assinante: AssinanteTempoReal;
+  readonly hostPublico: string;
 }
 
 export interface OpcoesDaCobranca {
@@ -112,6 +129,36 @@ function registrarCobranca(
   registrarAvisoDePagamento(escopo, cobranca.aviso, opcoes.hosts.painel);
 }
 
+function registrarTempoReal(
+  escopo: FastifyInstance,
+  opcoes: OpcoesDeIdentidade,
+  tempoReal: OpcoesDoTempoReal,
+): void {
+  void escopo.register((painel, _opcoes, pronto) => {
+    painel.addHook('onRequest', apenasNoHost(opcoes.hosts.painel));
+    registrarFilaNoPainel(painel, opcoes.dependencias, tempoReal.equipe, tempoReal.assinante);
+    pronto();
+  });
+  registrarTempoRealDaMesa(escopo, tempoReal.assinante, tempoReal.hostPublico);
+}
+
+function registrarPlataforma(
+  escopo: FastifyInstance,
+  opcoes: OpcoesDeIdentidade,
+  plataforma: OpcoesDaPlataforma,
+): void {
+  void escopo.register((painel, _opcoes, pronto) => {
+    painel.addHook('onRequest', apenasNoHost(opcoes.hosts.painel));
+    registrarAceiteDoConvite(painel, plataforma.dependencias);
+    pronto();
+  });
+  void escopo.register((admin, _opcoes, pronto) => {
+    admin.addHook('onRequest', apenasNoHost(opcoes.hosts.admin));
+    registrarPlataformaNoAdmin(admin, opcoes.dependencias, plataforma);
+    pronto();
+  });
+}
+
 export function registrarIdentidade(servidor: FastifyInstance, opcoes: OpcoesDeIdentidade): void {
   void servidor.register(async (escopo) => {
     escopo.decorateRequest('sessaoValida', null);
@@ -143,6 +190,12 @@ export function registrarIdentidade(servidor: FastifyInstance, opcoes: OpcoesDeI
     }
     if (opcoes.cobranca !== undefined) {
       registrarCobranca(escopo, opcoes, opcoes.cobranca);
+    }
+    if (opcoes.tempoReal !== undefined) {
+      registrarTempoReal(escopo, opcoes, opcoes.tempoReal);
+    }
+    if (opcoes.plataforma !== undefined) {
+      registrarPlataforma(escopo, opcoes, opcoes.plataforma);
     }
     if (opcoes.painelDeFilas !== undefined) {
       registrarPainelDeFilas(escopo, {

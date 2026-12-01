@@ -12,6 +12,9 @@ import {
 } from '@cardapio/infraestrutura/testes';
 import type { FastifyInstance } from 'fastify';
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { inject } from 'vitest';
 import { esquemaAmbienteApi } from '../../ambiente.ts';
 import { donoComRestaurante, ipUnico, Navegador } from './navegador.ts';
@@ -19,6 +22,25 @@ import { donoComRestaurante, ipUnico, Navegador } from './navegador.ts';
 export const HOSTS = { painel: 'painel.localhost', cardapio: 'cardapio.localhost' };
 
 export const uuidv7 = () => gerarUuidV7(Date.now(), randomBytes(10));
+
+export const CAIXA_DE_EMAIL_DE_TESTE = mkdtempSync(path.join(tmpdir(), 'caixa-api-'));
+
+export function ultimoEmailPara(
+  email: string,
+): { readonly assunto: string; readonly texto: string } | undefined {
+  return readdirSync(CAIXA_DE_EMAIL_DE_TESTE)
+    .sort()
+    .map(
+      (arquivo) =>
+        JSON.parse(readFileSync(path.join(CAIXA_DE_EMAIL_DE_TESTE, arquivo), 'utf8')) as {
+          para: string;
+          assunto: string;
+          texto: string;
+        },
+    )
+    .filter((mensagem) => mensagem.para === email)
+    .at(-1);
+}
 
 export function ambienteDeTeste() {
   return esquemaAmbienteApi.parse({
@@ -33,6 +55,7 @@ export function ambienteDeTeste() {
     URL_PAINEL: 'http://painel.localhost:5173',
     CHAVE_CIFRA_TOTP: Buffer.alloc(32, 7).toString('base64'),
     CHAVE_SESSAO_MESA: 'mesa-teste-mesa-teste-mesa-teste-mesa',
+    CAIXA_DE_EMAIL_LOCAL: CAIXA_DE_EMAIL_DE_TESTE,
     ...VARIAVEIS_DO_ARMAZENAMENTO_DE_TESTE,
     ...VARIAVEIS_DO_MERCADO_PAGO_DE_TESTE,
   });
