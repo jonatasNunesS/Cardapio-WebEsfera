@@ -7,7 +7,7 @@ import {
   ROTAS_DO_PEDIDO,
   ROTAS_DA_PLATAFORMA as ROTAS,
   rotaCom,
-  type RespostaConviteGerado,
+  type RespostaRestauranteCriadoPeloAdmin,
   type RespostaRestaurantesDaPlataforma,
   type RespostaVisaoGeral,
 } from '@cardapio/contratos';
@@ -16,7 +16,13 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { COOKIES } from '../../http/cookies.ts';
 import { comporApi } from '../index.ts';
-import { abrirClienteNaMesa, ambienteDeTeste, enviarComChave, uuidv7 } from './mesa-apoio.ts';
+import {
+  abrirClienteNaMesa,
+  ambienteDeTeste,
+  enviarComChave,
+  ultimoEmailPara,
+  uuidv7,
+} from './mesa-apoio.ts';
 import { ipUnico, Navegador } from './navegador.ts';
 
 const HOST_DO_ADMIN = 'admin.localhost';
@@ -61,7 +67,11 @@ async function criarPeloAdmin(admin: Navegador) {
     slug: `brasa-${sufixo}`,
     emailDoDono: `dono-${sufixo}@brasa.com.br`,
   });
-  return { resposta, criado: resposta.json<RespostaConviteGerado>(), email: `dono-${sufixo}@brasa.com.br` };
+  return {
+    resposta,
+    criado: resposta.json<RespostaRestauranteCriadoPeloAdmin>(),
+    email: `dono-${sufixo}@brasa.com.br`,
+  };
 }
 
 describe('admin mínimo pela API', () => {
@@ -87,7 +97,7 @@ describe('admin mínimo pela API', () => {
     const admin = await adminLogado();
     const { resposta, criado, email } = await criarPeloAdmin(admin);
     expect(resposta.statusCode).toBe(201);
-    const token = criado.linkDoConvite?.split('#token=')[1] ?? '';
+    const token = /#token=(\S+)/.exec(ultimoEmailPara(email)?.texto ?? '')?.[1] ?? '';
     expect(token).not.toBe('');
 
     const lista = (await admin.pedir('GET', ROTAS.restaurantes)).json<RespostaRestaurantesDaPlataforma>();

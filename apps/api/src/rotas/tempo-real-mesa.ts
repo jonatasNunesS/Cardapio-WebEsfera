@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { comSessaoDeMesa } from '../http/sessao-de-mesa.ts';
 import { LIMITES } from '../identidade/limites.ts';
 import { apenasNoHost } from '../identidade/sessao.ts';
-import { abrirFluxoSse } from './fluxo-sse.ts';
+import { abrirFluxoSse } from '../http/fluxo-sse.ts';
 
 const TIPOS_DA_MESA: ReadonlySet<string> = new Set(EVENTOS_DA_MESA_NO_TEMPO_REAL);
 

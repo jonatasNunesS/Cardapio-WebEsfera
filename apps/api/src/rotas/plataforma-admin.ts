@@ -91,7 +91,7 @@ function registrarEscritas(admin: FastifyInstance, opcoes: OpcoesDaPlataforma, e
       requisicao,
       resposta,
       await gerarNovoConvite(dependencias, acessoDoAdmin(requisicao), slugDa(requisicao)),
-      (convite) => resposta.code(201).send({ slug: slugDa(requisicao), ...convite }),
+      () => resposta.code(204).send(),
     ),
   );
   for (const [rota, suspender] of [

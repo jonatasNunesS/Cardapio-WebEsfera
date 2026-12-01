@@ -13,7 +13,8 @@ import { comporCobranca } from './cobranca.ts';
 import { comporPainelDeFilas } from './filas.ts';
 import { comporIdentidade } from './identidade.ts';
 import { comporMesas } from './mesas.ts';
-import { comporIntermediario } from './intermediario.ts';
+import { comporPlataforma } from './plataforma.ts';
+import { comporTempoReal } from './tempo-real.ts';
 import { comporMidia } from './midia.ts';
 
 export interface OpcoesDaComposicao {
@@ -37,7 +38,7 @@ export function comporApi(ambiente: AmbienteApi, opcoes: OpcoesDaComposicao = {}
   const armazenamento = armazenamentoDoAmbiente(ambiente);
   const cobranca = comporCobranca(ambiente, banco, redis, relatorDeErrosSentry);
   const identidade = comporIdentidade(ambiente, banco, logger);
-  const intermediario = comporIntermediario(ambiente, banco, identidade, relatorDeErrosSentry);
+  const tempoReal = comporTempoReal(ambiente, banco, relatorDeErrosSentry);
   const servidor = construirServidor({
     logger,
     ambiente: ambiente.APP_ENV,
@@ -58,14 +59,15 @@ export function comporApi(ambiente: AmbienteApi, opcoes: OpcoesDaComposicao = {}
       },
       mesas: comporMesas(ambiente, banco, redis, relatorDeErrosSentry),
       cobranca: cobranca.opcoes,
-      intermediario,
+      tempoReal,
+      plataforma: comporPlataforma(ambiente, banco, identidade),
     },
   });
   servidor.addHook('onClose', async () => {
     redis.disconnect();
     armazenamento.encerrar();
     await cobranca.encerrar();
-    await intermediario.assinante.encerrar();
+    await tempoReal.assinante.encerrar();
     await painelDeFilas.encerrar();
     await banco.encerrar();
   });

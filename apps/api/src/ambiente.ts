@@ -19,9 +19,14 @@ export const esquemaAmbienteApi = esquemaAmbienteBase
     CHAVE_SESSAO_MESA: z.string().min(32),
     PROXIES_CONFIAVEIS: z.string().optional(),
     URL_SENTRY_DO_ADMIN: z.url().optional(),
+    CAIXA_DE_EMAIL_LOCAL: z.string().min(1).optional(),
     ...camposDoArmazenamento,
     ...camposDoMercadoPago,
     MP_WEBHOOK_SECRET: z.string().min(16),
+  })
+  .refine((ambiente) => ambiente.CAIXA_DE_EMAIL_LOCAL === undefined || ambiente.APP_ENV === 'local', {
+    path: ['CAIXA_DE_EMAIL_LOCAL'],
+    message: 'Só no ambiente local',
   })
   .refine(exigirMercadoPagoReal, {
     path: ['URL_MERCADO_PAGO'],

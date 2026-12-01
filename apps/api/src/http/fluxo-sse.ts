@@ -9,7 +9,7 @@ export interface OpcoesDoFluxo {
   readonly batimentoMs?: number;
 }
 
-// O fluxo só avisa; o cliente reconsulta o estado a cada aviso e a cada reconexão: docs/adr/0017-intermediario-essencial.md
+// O fluxo só avisa; o cliente reconsulta o estado a cada aviso e a cada reconexão: docs/adr/0018-tempo-real-fila-e-admin.md
 export async function abrirFluxoSse(
   requisicao: FastifyRequest,
   resposta: FastifyReply,

@@ -26,7 +26,7 @@ import { enviarFalhaDeNegocio } from '../http/problema.ts';
 import type { DependenciasDeIdentidade } from '../identidade/dependencias.ts';
 import { STATUS_DAS_FALHAS } from '../identidade/falhas.ts';
 import { acessoDa, exigirSessao, protegerCsrf } from '../identidade/sessao.ts';
-import { abrirFluxoSse } from './fluxo-sse.ts';
+import { abrirFluxoSse } from '../http/fluxo-sse.ts';
 
 const idDa = (requisicao: FastifyRequest) => esquemaIdDoItem.parse(requisicao.params).id;
 

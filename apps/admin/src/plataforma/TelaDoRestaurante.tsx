@@ -1,7 +1,6 @@
 import {
   rotaCom,
   ROTAS_DA_PLATAFORMA as ROTAS,
-  type RespostaConviteGerado,
   type RespostaFinanceiroDoRestaurante,
 } from '@cardapio/contratos';
 import { Aviso, Botao, CampoTexto, Esqueleto, formatarReais, Tabela } from '@cardapio/ui';
@@ -15,7 +14,7 @@ import {
   NOMES_DAS_SITUACOES,
   useRestaurantes,
 } from './api-da-plataforma.ts';
-import { LinkDoConvite } from './LinkDoConvite.tsx';
+import { ConviteEnviado } from './ConviteEnviado.tsx';
 import estilos from './Plataforma.module.css';
 
 const dia = (iso: string | null) => (iso === null ? '' : new Date(iso).toLocaleDateString('pt-BR'));
@@ -107,23 +106,23 @@ function Suspensao({ slug, suspenso }: { readonly slug: string; readonly suspens
 }
 
 function NovoConvite({ slug }: { readonly slug: string }) {
-  const [link, setLink] = useState<string | null>(null);
+  const [enviado, setEnviado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const gerar = () => {
-    void api.pedir<RespostaConviteGerado>('POST', rotaCom(ROTAS.convite, { slug })).then((resposta) => {
+    void api.pedir('POST', rotaCom(ROTAS.convite, { slug })).then((resposta) => {
       setErro(resposta.ok ? null : resposta.problema.detail);
-      setLink(resposta.ok ? resposta.dados.linkDoConvite : null);
+      setEnviado(resposta.ok);
     });
   };
   return (
     <section aria-labelledby="titulo-convite" className={estilos.secao}>
       <h2 id="titulo-convite">Convite do dono</h2>
-      <p>Um convite novo invalida o anterior.</p>
+      <p>O convite vai para o e-mail do dono. Um convite novo invalida o anterior.</p>
       <Botao variante="secundario" onClick={gerar}>
-        Gerar novo convite
+        Reenviar convite
       </Botao>
       {erro === null ? null : <Aviso tipo="erro">{erro}</Aviso>}
-      <LinkDoConvite link={link} />
+      <ConviteEnviado para={enviado ? 'o e-mail do dono' : null} />
     </section>
   );
 }

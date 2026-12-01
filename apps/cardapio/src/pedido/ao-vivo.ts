@@ -11,7 +11,7 @@ export interface AvisosDaMesa {
   readonly aoEncerrar: () => void;
 }
 
-// SSE só avisa e o cliente reconsulta; sem SSE, o polling de 10 s cobre: docs/adr/0017-intermediario-essencial.md
+// SSE só avisa e o cliente reconsulta; sem SSE, o polling de 10 s cobre: docs/adr/0018-tempo-real-fila-e-admin.md
 export function useAvisosDaMesa(avisos: AvisosDaMesa): void {
   const atual = useRef(avisos);
   atual.current = avisos;
