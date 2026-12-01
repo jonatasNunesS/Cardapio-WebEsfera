@@ -145,7 +145,7 @@ com as mesmas regras de senha nova (formato e lista de vazadas).
 - **Ambiente local:** o e-mail sai no console da API. Com `CAIXA_DE_EMAIL_LOCAL`,
   cada e-mail também é gravado como JSON nessa pasta. Os testes de API e o e2e
   leem o convite de lá. A variável é recusada fora de `APP_ENV=local`.
-- **Fora do ambiente local:** Amazon SES (próxima seção), obrigatório: sem
+- **Fora do ambiente local:** Resend (próxima seção), obrigatório: sem
   `EMAIL_REMETENTE`, a API não sobe.
 - **Reserva ao e-mail: copiar link.** Na página do restaurante, o admin pode
   gerar o link do convite para mandar por outro canal. Cada cópia é um convite
@@ -154,7 +154,7 @@ com as mesmas regras de senha nova (formato e lista de vazadas).
   separa os canais: `convite.gerar` para o e-mail e `convite.copiar_link` para o
   link.
 
-### Provedor de e-mail: Amazon SES em São Paulo
+### Provedor de e-mail: Resend
 
 Comparação feita na documentação oficial em 2026-12-01:
 
@@ -166,16 +166,23 @@ Comparação feita na documentação oficial em 2026-12-01:
 | Domínio         | DKIM e SPF por `TXT` e `MX` ou `CNAME`; return-path `send.`        | Easy DKIM por `CNAME` (2048 bits); MAIL FROM próprio com SPF `TXT` e `MX`          | artigo de autenticação recusou o acesso (403)                          |
 | Entrada         | sem sandbox                                                        | sandbox por região: só destinatários verificados, 200/dia, 1/s, até pedir produção | conta aprovada antes de enviar                                         |
 
-Escolha: **Amazon SES em `sa-east-1`**. É o mais barato no nosso volume (cerca
-de US$ 0,50 por 3.000 e-mails), o único com conta e dados em São Paulo (melhor
-para a LGPD) e o projeto já usa o SDK da AWS para o armazenamento. O custo é a
-burocracia de sair do sandbox, feita uma vez antes do piloto.
+Escolha: **Resend**, decisão do John. A recomendação técnica inicial era o
+Amazon SES em `sa-east-1` (mais barato acima de 3.000/mês e com os dados da
+conta em São Paulo). O Resend ganhou por ser mais simples de entrar: sem
+sandbox, chave de API única e cota grátis que cobre o piloto. O que aceitamos
+com ele:
 
-O adaptador usa o `@aws-sdk/client-sesv2` (mesma versão do cliente S3) com a
-chamada `SendEmail` e `Content.Simple` em texto. As credenciais vêm da cadeia
-padrão do SDK, nunca do código. Uma falha vira `EMAIL_ENVIAR_FALHOU` (503), com
-a causa do SES no Sentry. Passo a passo de domínio e sandbox em
-[email.md](../runbooks/email.md).
+- os dados da conta (destinatários e conteúdo dos e-mails) ficam nos EUA, o
+  que entra no registro de tratamento da LGPD como transferência internacional;
+- acima de 3.000 e-mails por mês ou 100 por dia, o plano Pro (US$ 20/mês);
+- limite de 10 requisições por segundo, folgado para convites e redefinições.
+
+O adaptador chama `POST https://api.resend.com/emails` com `fetch`, sem SDK,
+em texto, com `Authorization: Bearer` e o `User-Agent` exigido. A chave vem da
+variável `RESEND_CHAVE_API`, posta pelo cofre de segredos, nunca no
+repositório. Uma falha vira `EMAIL_ENVIAR_FALHOU` (503), com o status do
+Resend no Sentry. Trocar de provedor é trocar o adaptador da
+`EnviadorDeEmail`. Passo a passo de domínio em [email.md](../runbooks/email.md).
 
 Fontes:
 
@@ -183,6 +190,9 @@ Fontes:
 - https://resend.com/docs/dashboard/domains/regions
 - https://resend.com/docs/add-a-domain.md
 - https://resend.com/docs/api-reference/rate-limit.md
+- https://resend.com/docs/api-reference/introduction.md
+- https://resend.com/docs/api-reference/emails/send-email.md
+- https://resend.com/docs/api-reference/errors.md
 - https://aws.amazon.com/ses/pricing/
 - https://docs.aws.amazon.com/general/latest/gr/ses.html
 - https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html
@@ -216,5 +226,5 @@ mostra o link.
   segura um socket por aba.
 - O proxy da frente precisa de `X-Accel-Buffering: no`, já enviado, e de um
   timeout de leitura acima de 25 s.
-- Antes do piloto, o domínio de envio precisa de DKIM, SPF e DMARC
-  configurados, e a conta do SES precisa sair do sandbox em `sa-east-1`.
+- Antes do piloto, o domínio de envio precisa estar verificado no Resend, com
+  DKIM, SPF e DMARC, e a chave de envio no cofre de segredos.

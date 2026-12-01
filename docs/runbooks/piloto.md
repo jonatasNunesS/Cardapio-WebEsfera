@@ -15,7 +15,7 @@ Todo passo do admin exige a sessão de admin com segundo fator
    - e-mail do dono.
 2. Clique em **Criar e gerar convite**. O restaurante nasce em `teste`, com
    10 dias, e aparece na lista.
-3. O convite vai por e-mail ao dono, pelo Amazon SES (ver
+3. O convite vai por e-mail ao dono, pelo Resend (ver
    [email.md](email.md)). O link vale por **72 horas** e funciona **uma vez
    só**.
 4. O dono abre o link, cria a senha e entra pelo painel com o e-mail e essa
