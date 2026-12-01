@@ -12,3 +12,21 @@ export function novoConvite(dependencias: DependenciasDaPlataforma, agora: Date)
   const link = `${dependencias.urlDoConvite}#token=${encodeURIComponent(token)}`;
   return { convite, link };
 }
+
+export function enviarConvite(
+  dependencias: DependenciasDaPlataforma,
+  destino: { readonly nome: string; readonly email: string; readonly link: string },
+): Promise<void> {
+  return dependencias.email.enviar({
+    para: destino.email,
+    assunto: 'Seu acesso ao Cardápio WebEsfera',
+    texto: [
+      `Olá! O restaurante ${destino.nome} já está no Cardápio WebEsfera.`,
+      'Crie a sua senha pelo link abaixo. Ele vale por 72 horas e funciona uma vez só.',
+      '',
+      destino.link,
+      '',
+      'Se você não esperava este e-mail, ignore-o.',
+    ].join('\n'),
+  });
+}

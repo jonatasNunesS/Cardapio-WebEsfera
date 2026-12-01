@@ -8,7 +8,7 @@ import {
   senhasVazadasDeTeste,
 } from '../../testes/dobles.ts';
 import type { DependenciasDaPlataforma } from '../dependencias.ts';
-import type { ConviteParaEnviar, EnviadorConvite } from '../portas/enviador-convite.ts';
+import type { EnviadorDeEmail, MensagemDeEmail } from '../../identidade/portas/enviador-de-email.ts';
 import type {
   ConviteNovo,
   DesfechoDaCriacaoPeloAdmin,
@@ -96,25 +96,29 @@ class PlataformaEmMemoria implements RepositorioDaPlataforma {
   }
 }
 
-class EnviadorManualDeTeste implements EnviadorConvite {
-  readonly enviados: ConviteParaEnviar[] = [];
+class CaixaDeTeste implements EnviadorDeEmail {
+  readonly enviados: MensagemDeEmail[] = [];
 
-  enviar(convite: ConviteParaEnviar) {
-    this.enviados.push(convite);
-    return Promise.resolve({ linkParaOAdmin: convite.link });
+  enviar(mensagem: MensagemDeEmail) {
+    this.enviados.push(mensagem);
+    return Promise.resolve();
+  }
+
+  token(indice: number): string {
+    return decodeURIComponent(/#token=(\S+)/.exec(this.enviados[indice]?.texto ?? '')?.[1] ?? '');
   }
 }
 
 let plataforma: PlataformaEmMemoria;
-let enviador: EnviadorManualDeTeste;
+let caixa: CaixaDeTeste;
 let dependencias: DependenciasDaPlataforma;
 
 beforeEach(() => {
   plataforma = new PlataformaEmMemoria();
-  enviador = new EnviadorManualDeTeste();
+  caixa = new CaixaDeTeste();
   dependencias = {
     plataforma,
-    enviador,
+    email: caixa,
     segredos: new SegredosDeTeste(),
     cofre: new CofreDeTeste(),
     senhasVazadas: senhasVazadasDeTeste,
@@ -135,20 +139,16 @@ describe('lista de restaurantes', () => {
 });
 
 describe('criar restaurante com dono', () => {
-  it('cria com e-mail normalizado, convite de 72 h e devolve o link uma vez', async () => {
+  it('cria com e-mail normalizado e manda o convite de 72 h por e-mail ao dono', async () => {
     const resultado = await criarRestauranteComDono(dependencias, ADMIN, ENTRADA);
 
-    expect(resultado).toEqual({
-      ok: true,
-      valor: {
-        slug: 'brasa-e-trigo',
-        linkDoConvite: expect.stringMatching(/^https:\/\/painel\.exemplo\/convite#token=/) as string,
-      },
-    });
+    expect(resultado).toEqual({ ok: true, valor: { slug: 'brasa-e-trigo' } });
+    expect(caixa.enviados[0]?.para).toBe('dono@brasa.com.br');
+    expect(caixa.enviados[0]?.texto).toContain('https://painel.exemplo/convite#token=');
     expect(plataforma.criados[0]?.dono.email).toBe('dono@brasa.com.br');
     expect((plataforma.criados[0]?.convite.expiraEm.getTime() ?? 0) - INICIO.getTime()).toBe(72 * 3600_000);
     expect(plataforma.criados[0]?.convite.hashToken).toMatch(/^resumo\(/);
-    expect(enviador.enviados).toHaveLength(1);
+    expect(caixa.enviados).toHaveLength(1);
   });
 
   it.each([
@@ -173,16 +173,16 @@ describe('criar restaurante com dono', () => {
       ok: false,
       erro: { codigo },
     });
-    expect(enviador.enviados).toEqual([]);
+    expect(caixa.enviados).toEqual([]);
   });
 });
 
 describe('convite', () => {
   it('novo convite substitui o anterior; o antigo não vale mais', async () => {
     await criarRestauranteComDono(dependencias, ADMIN, ENTRADA);
-    const primeiro = enviador.enviados[0]?.link.split('token=')[1] ?? '';
+    const primeiro = caixa.token(0);
     const novo = await gerarNovoConvite(dependencias, ADMIN, 'brasa');
-    const segundo = enviador.enviados[1]?.link.split('token=')[1] ?? '';
+    const segundo = caixa.token(1);
 
     expect(novo.ok).toBe(true);
     expect((await aceitarConvite(dependencias, { token: primeiro, senha: 'cavalo-bateria-grampo' })).ok).toBe(
@@ -195,7 +195,7 @@ describe('convite', () => {
 
   it('uso único: aceitar de novo falha', async () => {
     await criarRestauranteComDono(dependencias, ADMIN, ENTRADA);
-    const token = enviador.enviados[0]?.link.split('token=')[1] ?? '';
+    const token = caixa.token(0);
     await aceitarConvite(dependencias, { token, senha: 'cavalo-bateria-grampo' });
 
     expect(await aceitarConvite(dependencias, { token, senha: 'cavalo-bateria-grampo' })).toMatchObject({
@@ -206,7 +206,7 @@ describe('convite', () => {
 
   it('senha vazada é recusada antes de consumir o convite', async () => {
     await criarRestauranteComDono(dependencias, ADMIN, ENTRADA);
-    const token = enviador.enviados[0]?.link.split('token=')[1] ?? '';
+    const token = caixa.token(0);
 
     expect((await aceitarConvite(dependencias, { token, senha: 'senhasenha' })).ok).toBe(false);
     expect(plataforma.aceitos).toEqual([]);

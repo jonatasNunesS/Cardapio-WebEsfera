@@ -39,9 +39,8 @@ export interface RespostaRestaurantesDaPlataforma {
   readonly restaurantes: readonly RestauranteNaPlataformaApi[];
 }
 
-export interface RespostaConviteGerado {
+export interface RespostaRestauranteCriadoPeloAdmin {
   readonly slug: string;
-  readonly linkDoConvite: string | null;
 }
 
 export interface RespostaFinanceiroDoRestaurante {

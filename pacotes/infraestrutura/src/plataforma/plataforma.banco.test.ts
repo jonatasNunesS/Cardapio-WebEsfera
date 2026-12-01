@@ -19,12 +19,15 @@ import { criarRepositorioDePedidos } from '../banco/pedidos/repositorio-de-pedid
 import { criarRepositorioDaPlataforma } from '../banco/plataforma/repositorio-da-plataforma.ts';
 import { abrirBanco, consultarComoAdmin, sufixoUnico } from '../banco/testes/apoio.ts';
 import { geradorDeSegredos } from '../identidade/segredos-cripto.ts';
-import { enviadorConviteManual } from './enviador-convite-manual.ts';
+import { criarEnviadorDeEmailDeTeste } from '../identidade/email.ts';
 
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$ZmFicmljYQ$ZmFicmljYQ';
 let banco: AcessoAoBanco;
 let dependencias: DependenciasDaPlataforma;
 let admin = { administradorId: '' };
+const caixa = criarEnviadorDeEmailDeTeste();
+const ultimoToken = () =>
+  decodeURIComponent(/#token=(\S+)/.exec(caixa.enviados.at(-1)?.texto ?? '')?.[1] ?? '');
 
 async function novoAdmin(comSegundoFator: boolean) {
   const [linha] = await consultarComoAdmin<{ id: string }>(
@@ -40,7 +43,7 @@ beforeAll(async () => {
   admin = await novoAdmin(true);
   dependencias = {
     plataforma: criarRepositorioDaPlataforma(banco),
-    enviador: enviadorConviteManual,
+    email: caixa,
     segredos: geradorDeSegredos,
     cofre: { resumir: () => Promise.resolve(HASH), conferir: () => Promise.resolve(false) },
     senhasVazadas: { contem: () => false },
@@ -69,7 +72,7 @@ async function criar() {
   return {
     ...resultado.valor,
     restauranteId: linha?.id ?? '',
-    token: resultado.valor.linkDoConvite?.split('token=')[1] ?? '',
+    token: ultimoToken(),
   };
 }
 
@@ -126,7 +129,8 @@ describe('admin mínimo no Postgres', () => {
   it('convite: novo invalida o anterior, uso único e grava a senha', async () => {
     const criado = await criar();
     const novo = await gerarNovoConvite(dependencias, admin, criado.slug);
-    const segundo = novo.ok ? (novo.valor.linkDoConvite?.split('token=')[1] ?? '') : '';
+    expect(novo.ok).toBe(true);
+    const segundo = ultimoToken();
     const senha = { senha: 'cavalo-bateria-grampo' };
 
     expect((await aceitarConvite(dependencias, { token: criado.token, ...senha })).ok).toBe(false);

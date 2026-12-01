@@ -9,7 +9,7 @@ import {
   type ErroDeNegocio,
 } from '@cardapio/dominio';
 import { personalizacaoPadrao } from '../../personalizacao/personalizacao-padrao.ts';
-import { novoConvite } from '../convite.ts';
+import { enviarConvite, novoConvite } from '../convite.ts';
 import type { DependenciasDaPlataforma } from '../dependencias.ts';
 import { SEM_PERMISSAO } from '../falhas.ts';
 import type { AcessoDoAdmin, DesfechoDaCriacaoPeloAdmin } from '../portas/repositorio-da-plataforma.ts';
@@ -22,7 +22,6 @@ export interface EntradaDoNovoRestaurante {
 
 export interface RestauranteCriadoPeloAdmin {
   readonly slug: string;
-  readonly linkDoConvite: string | null;
 }
 
 const FALHAS: Readonly<Record<Exclude<DesfechoDaCriacaoPeloAdmin, 'criado'>, ErroDeNegocio>> = {
@@ -85,11 +84,6 @@ export async function criarRestauranteComDono(
   if (desfecho !== 'criado') {
     return Resultado.falha(FALHAS[desfecho]);
   }
-  const entrega = await dependencias.enviador.enviar({
-    nome: restaurante.valor.nome,
-    email: email.valor,
-    link,
-    expiraEm: convite.expiraEm,
-  });
-  return Resultado.ok({ slug: slug.valor, linkDoConvite: entrega.linkParaOAdmin });
+  await enviarConvite(dependencias, { nome: restaurante.valor.nome, email: email.valor, link });
+  return Resultado.ok({ slug: slug.valor });
 }

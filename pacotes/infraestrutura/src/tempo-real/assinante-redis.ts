@@ -50,7 +50,7 @@ function falhaAoAssinar(restauranteId: string, erro: unknown): ErroDependenciaEx
   );
 }
 
-// Pub/sub só avisa; quem recebe sempre reconsulta o estado: docs/adr/0017-intermediario-essencial.md
+// Pub/sub só avisa; quem recebe sempre reconsulta o estado: docs/adr/0018-tempo-real-fila-e-admin.md
 export function criarAssinanteRedis(
   url: string,
   relator: RelatorDeErros,

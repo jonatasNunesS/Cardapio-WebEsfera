@@ -12,5 +12,4 @@ export { obterIndicadores } from './casos-de-uso/obter-indicadores.ts';
 export { verFinanceiro } from './casos-de-uso/ver-financeiro.ts';
 export { VALIDADE_DO_CONVITE_MS } from './convite.ts';
 export type { DependenciasDaPlataforma } from './dependencias.ts';
-export type * from './portas/enviador-convite.ts';
 export type * from './portas/repositorio-da-plataforma.ts';
