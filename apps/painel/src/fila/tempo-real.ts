@@ -15,18 +15,29 @@ export function esperaDaTentativa(tentativa: number): number {
 }
 
 export function useTempoRealDoPainel(aoAvisar: (tipo: string) => void): EstadoDaConexao {
+  return useTempoReal(ROTAS_DO_TEMPO_REAL.painel, CHAVE_DA_FILA, aoAvisar);
+}
+
+export function useTempoReal(
+  rota: string,
+  chave: readonly string[],
+  aoAvisar: (tipo: string) => void,
+): EstadoDaConexao {
   const consultas = useQueryClient();
   const [estado, setEstado] = useState<EstadoDaConexao>('conectando');
   const aviso = useRef(aoAvisar);
   aviso.current = aoAvisar;
 
   useEffect(() => {
+    if (rota === '') {
+      return undefined;
+    }
     let fonte: EventSource | null = null;
     let tentativa = 0;
     let espera: ReturnType<typeof setTimeout> | undefined;
-    const reconsultar = () => consultas.invalidateQueries({ queryKey: CHAVE_DA_FILA });
+    const reconsultar = () => consultas.invalidateQueries({ queryKey: chave });
     const conectar = () => {
-      fonte = new EventSource(ROTAS_DO_TEMPO_REAL.painel);
+      fonte = new EventSource(rota);
       fonte.addEventListener(EVENTO_SSE_PRONTO, () => {
         tentativa = 0;
         setEstado('ao-vivo');
@@ -41,6 +52,7 @@ export function useTempoRealDoPainel(aoAvisar: (tipo: string) => void): EstadoDa
       fonte.onerror = () => {
         fonte?.close();
         setEstado('reconectando');
+        void reconsultar();
         espera = setTimeout(conectar, esperaDaTentativa(tentativa));
         tentativa += 1;
       };
@@ -50,6 +62,6 @@ export function useTempoRealDoPainel(aoAvisar: (tipo: string) => void): EstadoDa
       clearTimeout(espera);
       fonte?.close();
     };
-  }, [consultas]);
+  }, [consultas, rota, chave]);
   return estado;
 }
