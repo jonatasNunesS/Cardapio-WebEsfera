@@ -14,6 +14,39 @@ function vindoDoEvento<T extends 'MidiaEnviada' | 'MidiaDescartada'>(tipo: T) {
   return z.strictObject({ ...envelope, eventoId: z.uuid(), tipo: z.literal(tipo), carga: EVENTOS[tipo] });
 }
 
+const esquemaEventoDoPush = z.discriminatedUnion('tipo', [
+  z.strictObject({
+    ...envelope,
+    eventoId: z.uuid(),
+    tipo: z.literal('ChamadoCriado'),
+    carga: EVENTOS.ChamadoCriado,
+  }),
+  z.strictObject({
+    ...envelope,
+    eventoId: z.uuid(),
+    tipo: z.literal('PedidoCriado'),
+    carga: EVENTOS.PedidoCriado,
+  }),
+  z.strictObject({
+    ...envelope,
+    eventoId: z.uuid(),
+    tipo: z.literal('PedidoCancelado'),
+    carga: EVENTOS.PedidoCancelado,
+  }),
+]);
+
+const esquemaEntregaDoPush = z.strictObject({
+  ...envelope,
+  assinaturaId: z.uuid(),
+  mensagem: z.strictObject({
+    tipo: z.enum(['ChamadoCriado', 'PedidoCriado', 'PedidoCancelado']),
+    titulo: z.string().max(120),
+    corpo: z.string().max(200),
+    mesaId: z.uuid(),
+    url: z.string().startsWith('/'),
+  }),
+});
+
 export const JOBS = {
   'publicar-caixa-saida': { fila: 'caixa-saida', esquema: z.strictObject({ ...envelope }) },
   'expirar-sessoes-mesa': { fila: 'rotinas', esquema: z.strictObject({ ...envelope }) },
@@ -27,6 +60,8 @@ export const JOBS = {
   'conciliar-assinatura': { fila: 'pagamentos', esquema: z.strictObject({ ...envelope }) },
   'conciliar-cobrancas': { fila: 'rotinas', esquema: z.strictObject({ ...envelope }) },
   'aplicar-inadimplencia': { fila: 'rotinas', esquema: z.strictObject({ ...envelope }) },
+  'enviar-push': { fila: 'notificacoes', esquema: esquemaEventoDoPush },
+  'entregar-push': { fila: 'notificacoes', esquema: esquemaEntregaDoPush },
 } as const satisfies Record<string, { fila: NomeDaFila; esquema: z.ZodType }>;
 
 export type NomeDoJob = keyof typeof JOBS;

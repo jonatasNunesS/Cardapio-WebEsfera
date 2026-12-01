@@ -36,6 +36,7 @@ import { registrarRotasDoPainel } from '../rotas/painel.ts';
 import { registrarFilaNoPainel } from '../rotas/fila-painel.ts';
 import { registrarTelasTvNoPainel } from '../rotas/telas-tv-painel.ts';
 import { registrarTv } from '../rotas/tv.ts';
+import { registrarPushNoPainel, type DependenciasDoPushNaApi } from '../rotas/push-painel.ts';
 import {
   registrarAceiteDoConvite,
   registrarPlataformaNoAdmin,
@@ -59,6 +60,7 @@ export interface OpcoesDeIdentidade {
 export interface OpcoesDoTempoReal {
   readonly equipe: DependenciasDaEquipe;
   readonly telasTv: DependenciasDasTelasTv;
+  readonly push: DependenciasDoPushNaApi;
   readonly assinante: AssinanteTempoReal;
   readonly hostPublico: string;
 }
@@ -143,6 +145,7 @@ function registrarTempoReal(
     registrarFilaNoPainel(painel, opcoes.dependencias, tempoReal.equipe, tempoReal.assinante);
     registrarTelasTvNoPainel(painel, opcoes.dependencias, tempoReal.telasTv);
     registrarTv(painel, tempoReal.telasTv, tempoReal.assinante);
+    registrarPushNoPainel(painel, opcoes.dependencias, tempoReal.push);
     pronto();
   });
   registrarTempoRealDaMesa(escopo, tempoReal.assinante, tempoReal.hostPublico);

@@ -30,6 +30,11 @@ import type { AmbienteWorker } from '../ambiente.ts';
 import { executarTarefa } from '../execucao/executar-tarefa.ts';
 import { comporCobranca } from './cobranca.ts';
 import { comporMidia, ROTEAMENTO_DA_MIDIA } from './midia.ts';
+import {
+  dependenciasDoPush,
+  processadoresDasNotificacoes,
+  ROTEAMENTO_DAS_NOTIFICACOES,
+} from './notificacoes.ts';
 
 export const LIMITE_DE_ENCERRAMENTO_MS = 30_000;
 const DURACAO_DA_TRAVA_DO_PUBLICADOR_MS = 30_000;
@@ -37,7 +42,7 @@ const DURACAO_DA_TRAVA_DO_PUBLICADOR_MS = 30_000;
 const MONITOR_DA_EXPIRACAO = { aCadaMinutos: 5, margemMinutos: 10, duracaoMaximaMinutos: 4 };
 const MONITOR_DO_PUBLICADOR = { aCadaMinutos: 1, margemMinutos: 5, duracaoMaximaMinutos: 1 };
 
-const ROTEAMENTO_DE_EVENTOS: RoteamentoDeEventos = { ...ROTEAMENTO_DA_MIDIA };
+const ROTEAMENTO_DE_EVENTOS: RoteamentoDeEventos = { ...ROTEAMENTO_DA_MIDIA, ...ROTEAMENTO_DAS_NOTIFICACOES };
 
 export interface FilasDoWorker {
   iniciar(): void;
@@ -70,6 +75,7 @@ export function comporFilas(
   const processadores: Record<string, Processador> = {
     ...midia.processadores,
     ...cobranca.processadores,
+    ...processadoresDasNotificacoes(dependenciasDoPush(ambiente, banco, filas)),
     'publicar-caixa-saida': async () => {
       const resumo = await trava.comTrava('publicar-caixa-saida', DURACAO_DA_TRAVA_DO_PUBLICADOR_MS, () =>
         publicarCaixaDeSaida(dependenciasDaCaixa),

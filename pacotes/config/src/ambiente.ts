@@ -34,6 +34,48 @@ export const camposDoMercadoPago = {
   MP_ACCESS_TOKEN: z.string().min(1),
 };
 
+const vazioComoAusente = (valor: unknown) => (valor === '' ? undefined : valor);
+
+export const camposDoPush = {
+  VAPID_CHAVE_PUBLICA: z.preprocess(vazioComoAusente, z.string().min(40).optional()),
+  VAPID_CHAVE_PRIVADA: z.preprocess(vazioComoAusente, z.string().min(20).optional()),
+  VAPID_ASSUNTO: z.preprocess(
+    vazioComoAusente,
+    z
+      .string()
+      .regex(/^(mailto:|https:\/\/)/)
+      .optional(),
+  ),
+};
+
+export function pushCompletoOuAusente(ambiente: {
+  readonly VAPID_CHAVE_PUBLICA?: string | undefined;
+  readonly VAPID_CHAVE_PRIVADA?: string | undefined;
+  readonly VAPID_ASSUNTO?: string | undefined;
+}): boolean {
+  const definidas = [
+    ambiente.VAPID_CHAVE_PUBLICA,
+    ambiente.VAPID_CHAVE_PRIVADA,
+    ambiente.VAPID_ASSUNTO,
+  ].filter((valor) => valor !== undefined).length;
+  return definidas === 0 || definidas === 3;
+}
+
+export function chavesVapidDo(ambiente: {
+  readonly VAPID_CHAVE_PUBLICA?: string | undefined;
+  readonly VAPID_CHAVE_PRIVADA?: string | undefined;
+  readonly VAPID_ASSUNTO?: string | undefined;
+}): { readonly assunto: string; readonly chavePublica: string; readonly chavePrivada: string } | null {
+  const {
+    VAPID_CHAVE_PUBLICA: chavePublica,
+    VAPID_CHAVE_PRIVADA: chavePrivada,
+    VAPID_ASSUNTO: assunto,
+  } = ambiente;
+  return chavePublica === undefined || chavePrivada === undefined || assunto === undefined
+    ? null
+    : { assunto, chavePublica, chavePrivada };
+}
+
 export function exigirMercadoPagoReal(ambiente: {
   readonly APP_ENV: string;
   readonly URL_MERCADO_PAGO: string;
