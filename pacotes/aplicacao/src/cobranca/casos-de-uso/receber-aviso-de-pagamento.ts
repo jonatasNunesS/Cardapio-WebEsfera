@@ -37,23 +37,49 @@ async function registrarAvisoInvalido(dependencias: DependenciasDoAviso, origem:
   }
 }
 
+const AVISO_FORA_DO_PRAZO = criarErroDeNegocio(
+  CODIGOS.PAGAMENTO_AVISO_FORA_DO_PRAZO,
+  'Aviso de pagamento fora da tolerância de tempo.',
+);
+
+function alertarForaDoPrazo(dependencias: DependenciasDoAviso, origem: string): void {
+  dependencias.relator.reportar(
+    new ErroAplicacao(CODIGOS.PAGAMENTO_AVISO_FORA_DO_PRAZO, 'Aviso de pagamento com ts fora da tolerância', {
+      modulo: 'cobranca',
+      casoDeUso: 'receberAvisoDePagamento',
+      dados: { origem },
+    }),
+  );
+}
+
+// Sem x-request-id, a chave do evento vem do próprio x-signature (ts e v1): docs/adr/0014-assinaturas-e-cobranca.md
+function chaveDoAviso(aviso: AvisoDoMercadoPago): string {
+  return aviso.xRequestId === ''
+    ? `sem-request-id:${aviso.assinatura.replace(/[^A-Za-z0-9_.:-]/g, '_')}`.slice(0, 128)
+    : aviso.xRequestId;
+}
+
 export async function receberAvisoDePagamento(
   dependencias: DependenciasDoAviso,
   aviso: AvisoDoMercadoPago,
 ): Promise<Resultado<{ readonly eventoId: string }, ErroDeNegocio>> {
   const dataId = aviso.dataId.toLowerCase();
-  if (
-    !dependencias.verificador.verificar({
-      assinatura: aviso.assinatura,
-      xRequestId: aviso.xRequestId,
-      dataId,
-    })
-  ) {
+  const verificacao = dependencias.verificador.verificar({
+    assinatura: aviso.assinatura,
+    xRequestId: aviso.xRequestId,
+    dataId,
+  });
+  if (verificacao === 'fora-do-prazo') {
+    alertarForaDoPrazo(dependencias, aviso.origem);
+    return Resultado.falha(AVISO_FORA_DO_PRAZO);
+  }
+  if (verificacao === 'invalido') {
     await registrarAvisoInvalido(dependencias, aviso.origem);
     return Resultado.falha(AVISO_RECUSADO);
   }
+  const chave = chaveDoAviso(aviso);
   if (
-    !PADRAO_DO_REQUEST_ID.test(aviso.xRequestId) ||
+    !PADRAO_DO_REQUEST_ID.test(chave) ||
     !PADRAO_DO_RECURSO.test(dataId) ||
     !PADRAO_DO_TOPICO.test(aviso.topico)
   ) {
@@ -62,7 +88,7 @@ export async function receberAvisoDePagamento(
     );
   }
   const registrado = await dependencias.avisos.registrar({
-    xRequestId: aviso.xRequestId,
+    xRequestId: chave,
     topico: aviso.topico,
     recursoId: dataId,
   });

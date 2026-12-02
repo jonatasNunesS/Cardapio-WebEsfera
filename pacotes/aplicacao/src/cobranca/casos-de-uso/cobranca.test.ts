@@ -24,6 +24,7 @@ import { consultarPlanoECobranca } from './consultar-plano-e-cobranca.ts';
 import { escolherPlanoEAssinar } from './escolher-plano-e-assinar.ts';
 import { obterLimiteDeMesas } from './obter-limite-de-mesas.ts';
 import { processarEventoPagamento, TOPICOS_DE_PAGAMENTO } from './processar-evento-pagamento.ts';
+import type { DesfechoDaVerificacao } from '../portas/eventos-de-pagamento.ts';
 import { AVISOS_INVALIDOS_ATE_O_ALERTA, receberAvisoDePagamento } from './receber-aviso-de-pagamento.ts';
 import { registrarEsgotamentoDoEvento } from './registrar-esgotamento-do-evento.ts';
 
@@ -190,12 +191,12 @@ describe('ReceberAvisoDePagamento', () => {
   let avisados: string[];
   let tentativas: number;
 
-  function dependenciasDoAviso(valido = true): DependenciasDoAviso {
+  function dependenciasDoAviso(desfecho: DesfechoDaVerificacao = 'valido'): DependenciasDoAviso {
     return {
       verificador: {
         verificar: (aviso) => {
           vistos.push(aviso);
-          return valido;
+          return desfecho;
         },
       },
       avisos: eventos,
@@ -251,7 +252,7 @@ describe('ReceberAvisoDePagamento', () => {
 
   it('assinatura inválida não grava nada e alerta uma única vez por origem ao passar do limite', async () => {
     for (let vez = 0; vez < AVISOS_INVALIDOS_ATE_O_ALERTA + 5; vez += 1) {
-      const resultado = await receberAvisoDePagamento(dependenciasDoAviso(false), aviso);
+      const resultado = await receberAvisoDePagamento(dependenciasDoAviso('invalido'), aviso);
       expect(resultado.ok ? null : resultado.erro.codigo).toBe(CODIGOS.PAGAMENTO_AVISO_ASSINATURA_INVALIDA);
     }
 
@@ -263,6 +264,24 @@ describe('ReceberAvisoDePagamento', () => {
       origem: '203.0.113.0/24',
       tentativas: AVISOS_INVALIDOS_ATE_O_ALERTA,
     });
+  });
+
+  it('ts fora da tolerância: recusa com 401, não grava e alerta na hora, sem dados pessoais', async () => {
+    const resultado = await receberAvisoDePagamento(dependenciasDoAviso('fora-do-prazo'), aviso);
+
+    expect(resultado.ok ? null : resultado.erro.codigo).toBe(CODIGOS.PAGAMENTO_AVISO_FORA_DO_PRAZO);
+    expect(eventos.eventos.size).toBe(0);
+    expect(relator.reportados).toHaveLength(1);
+    expect((relator.reportados[0] as ErroAplicacao).contexto.dados).toEqual({ origem: '203.0.113.0/24' });
+  });
+
+  it('sem x-request-id, aceita e grava com uma chave tirada da própria assinatura', async () => {
+    const primeiro = await receberAvisoDePagamento(dependenciasDoAviso(), { ...aviso, xRequestId: '' });
+    const repetido = await receberAvisoDePagamento(dependenciasDoAviso(), { ...aviso, xRequestId: '' });
+
+    expect(primeiro.ok && repetido.ok && primeiro.valor.eventoId === repetido.valor.eventoId).toBe(true);
+    expect(vistos[0]?.xRequestId).toBe('');
+    expect(eventos.eventos.size).toBe(1);
   });
 
   it('com assinatura válida mas dados fora do formato, recusa sem gravar', async () => {

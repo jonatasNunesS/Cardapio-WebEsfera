@@ -30,6 +30,8 @@ export const esquemaAmbienteApi = esquemaAmbienteBase
     ...camposDoMercadoPago,
     ...camposDoPush,
     MP_WEBHOOK_SECRET: z.string().min(16),
+    MP_WEBHOOK_SECRET_ANTERIOR: z.preprocess(vazioComoAusente, z.string().min(16).optional()),
+    MP_TOLERANCIA_DO_AVISO_MIN: z.coerce.number().int().min(1).max(60).default(10),
   })
   .refine((ambiente) => ambiente.APP_ENV === 'local' || ambiente.EMAIL_REMETENTE !== undefined, {
     path: ['EMAIL_REMETENTE'],

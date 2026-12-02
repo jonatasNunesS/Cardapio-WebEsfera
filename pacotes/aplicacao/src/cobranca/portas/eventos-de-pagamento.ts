@@ -29,12 +29,14 @@ export interface RestaurantesParaCobranca {
   listar(apos: string | null, limite: number): Promise<readonly string[]>;
 }
 
+export type DesfechoDaVerificacao = 'valido' | 'invalido' | 'fora-do-prazo';
+
 export interface VerificadorDeAvisos {
   verificar(aviso: {
     readonly assinatura: string;
     readonly xRequestId: string;
     readonly dataId: string;
-  }): boolean;
+  }): DesfechoDaVerificacao;
 }
 
 export interface ChamadaDoProcessamento {

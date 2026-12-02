@@ -70,7 +70,7 @@ function enviarAviso(opcoes: OpcoesDoMercadoPagoFalso, topico: string, id: strin
   }
   const ts = String(Math.floor(Date.now() / 1000));
   const xRequestId = randomUUID();
-  const assinatura = assinarAviso(opcoes.segredoDoWebhook, id.toLowerCase(), xRequestId, ts);
+  const assinatura = assinarAviso(opcoes.segredoDoWebhook, { dataId: id.toLowerCase(), xRequestId, ts });
   const url = new URL(webhook.url);
   url.searchParams.set('data.id', id);
   url.searchParams.set('type', topico);

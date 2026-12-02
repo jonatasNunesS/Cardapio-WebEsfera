@@ -57,12 +57,18 @@ interface Aviso {
   readonly assinadoComo?: string;
   readonly assinatura?: string;
   readonly xRequestId?: string;
+  readonly ts?: string;
+  readonly segredo?: string;
 }
 
 function enviarAviso(servidor: FastifyInstance, aviso: Aviso) {
   const xRequestId = aviso.xRequestId ?? randomUUID();
-  const ts = String(Math.floor(Date.now() / 1000));
-  const v1 = assinarAviso(SEGREDO, aviso.assinadoComo ?? aviso.dataId, xRequestId, ts);
+  const ts = aviso.ts ?? String(Math.floor(Date.now() / 1000));
+  const v1 = assinarAviso(aviso.segredo ?? SEGREDO, {
+    dataId: aviso.assinadoComo ?? aviso.dataId,
+    xRequestId,
+    ts,
+  });
   return servidor.inject({
     method: 'POST',
     url: `${ROTAS.aviso}?data.id=${aviso.dataId}&type=subscription_preapproval`,
@@ -218,6 +224,33 @@ describe('cobrança pela API', () => {
     expect(await eventosCom(recurso)).toEqual([]);
   });
 
+  it('ts de 11 minutos atrás, mesmo bem assinado: 401 e nada gravado', async () => {
+    const recurso = randomBytes(8).toString('hex');
+    const ts = String(Math.floor(Date.now() / 1000) - 11 * 60);
+    const resposta = await enviarAviso(servidor, { dataId: recurso, ts });
+
+    expect(resposta.statusCode).toBe(401);
+    expect(resposta.json()).toMatchObject({ codigo: 'PAGAMENTO_AVISO_FORA_DO_PRAZO' });
+    expect(await eventosCom(recurso)).toEqual([]);
+  });
+
+  it('ts em milissegundos é aceito', async () => {
+    const recurso = randomBytes(8).toString('hex');
+    const resposta = await enviarAviso(servidor, { dataId: recurso, ts: String(Date.now()) });
+
+    expect(resposta.statusCode).toBe(200);
+  });
+
+  it('o aviso não chama o Mercado Pago antes de responder: com ele fora, responde 200 do mesmo jeito', async () => {
+    falso.definirFora(true);
+    const recurso = randomBytes(8).toString('hex');
+    const resposta = await enviarAviso(servidor, { dataId: recurso });
+    falso.definirFora(false);
+
+    expect(resposta.statusCode).toBe(200);
+    expect(await eventosCom(recurso)).toHaveLength(1);
+  });
+
   it('o aviso só existe no host do painel', async () => {
     const resposta = await servidor.inject({
       method: 'POST',
@@ -235,6 +268,28 @@ describe('cobrança pela API', () => {
     for (const proibido of [SEGREDO, TOKEN, 'pagador@exemplo.com.br', 'x@y.com', 'v1=', 'ts=']) {
       expect(log).not.toContain(proibido);
     }
+  });
+});
+
+describe('troca do segredo do aviso', () => {
+  it('com o segredo anterior configurado, aceita os dois e recusa um terceiro', async () => {
+    const servidor = comporApi(
+      ambiente({
+        MP_WEBHOOK_SECRET: 'segredo-novo-do-webhook-de-teste',
+        MP_WEBHOOK_SECRET_ANTERIOR: SEGREDO,
+      }),
+    );
+    await servidor.ready();
+    const enviar = (segredo: string) =>
+      enviarAviso(servidor, { dataId: randomBytes(8).toString('hex'), segredo });
+    const [novo, antigo, terceiro] = await Promise.all([
+      enviar('segredo-novo-do-webhook-de-teste'),
+      enviar(SEGREDO),
+      enviar('outro-segredo-qualquer-de-teste'),
+    ]);
+    await servidor.close();
+
+    expect([novo.statusCode, antigo.statusCode, terceiro.statusCode]).toEqual([200, 200, 401]);
   });
 });
 
