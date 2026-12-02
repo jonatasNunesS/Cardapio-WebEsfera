@@ -1,8 +1,10 @@
 import {
   camposDoArmazenamento,
   camposDoMercadoPago,
+  camposDoPush,
   esquemaAmbienteBase,
   exigirMercadoPagoReal,
+  pushCompletoOuAusente,
 } from '@cardapio/config';
 import { z } from 'zod';
 
@@ -26,6 +28,7 @@ export const esquemaAmbienteApi = esquemaAmbienteBase
     RESEND_CHAVE_API: z.preprocess(vazioComoAusente, z.string().min(8).optional()),
     ...camposDoArmazenamento,
     ...camposDoMercadoPago,
+    ...camposDoPush,
     MP_WEBHOOK_SECRET: z.string().min(16),
   })
   .refine((ambiente) => ambiente.APP_ENV === 'local' || ambiente.EMAIL_REMETENTE !== undefined, {
@@ -39,6 +42,10 @@ export const esquemaAmbienteApi = esquemaAmbienteBase
   .refine((ambiente) => ambiente.CAIXA_DE_EMAIL_LOCAL === undefined || ambiente.APP_ENV === 'local', {
     path: ['CAIXA_DE_EMAIL_LOCAL'],
     message: 'Só no ambiente local',
+  })
+  .refine(pushCompletoOuAusente, {
+    path: ['VAPID_CHAVE_PUBLICA'],
+    message: 'Defina as três variáveis VAPID juntas, ou nenhuma',
   })
   .refine(exigirMercadoPagoReal, {
     path: ['URL_MERCADO_PAGO'],

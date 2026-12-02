@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["*.ts", "scripts", "banco"]
+  "include": ["*.ts", "scripts", "banco", "pacotes/infraestrutura/src/notificacoes/web-push.d.ts"]
 }

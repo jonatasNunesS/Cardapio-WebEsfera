@@ -26,6 +26,7 @@
     "auditoria": "pnpm audit --audit-level high",
     "storybook": "pnpm --filter @cardapio/ui storybook",
     "storybook:build": "pnpm --filter @cardapio/ui storybook:build",
+    "icones:painel": "node scripts/gerar-icones-do-painel.ts",
     "e2e": "playwright test -c scripts/e2e/playwright.config.ts",
     "mp:falso": "node --env-file-if-exists=.env scripts/mercado-pago-falso.ts",
     "e2e:desempenho": "DESEMPENHO=1 playwright test -c scripts/e2e/playwright.config.ts",

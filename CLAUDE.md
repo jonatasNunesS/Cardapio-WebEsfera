@@ -62,5 +62,6 @@ docs/adr/0002.
 
 ## Entrega
 
-Uma branch por módulo (modulo/mNN-nome), commits convencionais, PR com o
+Uma branch por módulo, com o nome que o ambiente de desenvolvimento define
+(sessão do Claude Code ou modulo/mNN-nome), commits convencionais, PR com o
 que mudou, como testar e riscos. Não avance para fora do escopo do prompt.

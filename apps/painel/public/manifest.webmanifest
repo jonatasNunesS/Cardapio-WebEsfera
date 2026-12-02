@@ -1,0 +1,12 @@
+{
+  "name": "Painel do restaurante",
+  "short_name": "Painel",
+  "lang": "pt-BR",
+  "start_url": "/fila",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/icones/painel-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icones/painel-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

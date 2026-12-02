@@ -16,7 +16,12 @@ export class ClienteHttp {
     this.host = host;
   }
 
-  pedir(metodo: string, caminho: string, corpo?: unknown): Promise<RespostaHttp> {
+  pedir(
+    metodo: string,
+    caminho: string,
+    corpo?: unknown,
+    extras: Readonly<Record<string, string>> = {},
+  ): Promise<RespostaHttp> {
     const dados = corpo === undefined ? undefined : JSON.stringify(corpo);
     return new Promise((resolver, rejeitar) => {
       const pedido = request(
@@ -30,6 +35,7 @@ export class ClienteHttp {
             cookie: [...this.cookies].map(([nome, valor]) => `${nome}=${valor}`).join('; '),
             ...(this.csrf === '' ? {} : { 'x-csrf-token': this.csrf }),
             ...(dados === undefined ? {} : { 'content-type': 'application/json' }),
+            ...extras,
           },
         },
         (resposta) => {
@@ -50,12 +56,21 @@ export class ClienteHttp {
     });
   }
 
-  async exigir<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
-    const resposta = await this.pedir(metodo, caminho, corpo);
+  async exigir<T>(
+    metodo: string,
+    caminho: string,
+    corpo?: unknown,
+    extras: Readonly<Record<string, string>> = {},
+  ): Promise<T> {
+    const resposta = await this.pedir(metodo, caminho, corpo, extras);
     if (resposta.status >= 400) {
       throw new Error(`${metodo} ${caminho}: ${String(resposta.status)} ${JSON.stringify(resposta.corpo)}`);
     }
     return resposta.corpo as T;
+  }
+
+  cabecalhoDeCookies(): string {
+    return [...this.cookies].map(([nome, valor]) => `${nome}=${valor}`).join('; ');
   }
 
   async prepararCsrf(caminho: string): Promise<void> {

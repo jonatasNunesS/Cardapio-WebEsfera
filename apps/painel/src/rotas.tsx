@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { TelaDoConvite } from './convite/TelaDoConvite.tsx';
 import { TelaFila } from './fila/TelaFila.tsx';
+import { TelasTv } from './fila/TelasTv.tsx';
 import { Cardapio } from './telas/Cardapio.tsx';
 import { CriarConta } from './telas/CriarConta.tsx';
 import { CriarRestaurante } from './telas/CriarRestaurante.tsx';
@@ -12,6 +13,7 @@ import { Mesas } from './telas/Mesas.tsx';
 import { Personalizacao } from './telas/Personalizacao.tsx';
 import { Plano } from './telas/Plano.tsx';
 import { RedefinirSenha } from './telas/RedefinirSenha.tsx';
+import { TelaDaTv } from './tv/TelaDaTv.tsx';
 
 export function criarRotas() {
   return createBrowserRouter([
@@ -41,6 +43,11 @@ export function criarRotas() {
       path: '/fila',
       element: <ComRestaurante>{() => <TelaFila />}</ComRestaurante>,
     },
+    {
+      path: '/fila/telas',
+      element: <ComRestaurante>{() => <TelasTv />}</ComRestaurante>,
+    },
+    { path: '/tv', Component: TelaDaTv },
     {
       path: '/mesas',
       element: <ComRestaurante>{() => <Mesas />}</ComRestaurante>,

@@ -1,6 +1,8 @@
 import type { RespostaFila } from '@cardapio/contratos';
 import { Botao, Esqueleto } from '@cardapio/ui';
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { NotificacoesDoAparelho } from '../pwa/NotificacoesDoAparelho.tsx';
 import painel from '../telas/Painel.module.css';
 import { ehNovidade, tocarAlerta } from './alerta.ts';
 import { useAcaoNaFila, useFila } from './api-da-fila.ts';
@@ -71,6 +73,7 @@ export function TelaFila() {
       <div className={estilos.topo}>
         <h1 className={painel.titulo}>Fila</h1>
         <p className={estilos.conexao}>{TEXTO_DA_CONEXAO[conexao]}</p>
+        <Link to="/fila/telas">Telas da fila</Link>
         <Botao
           variante="secundario"
           aria-pressed={alerta.somLigado}
@@ -81,6 +84,7 @@ export function TelaFila() {
           {alerta.somLigado ? 'Som ligado' : 'Ligar som de alerta'}
         </Botao>
       </div>
+      <NotificacoesDoAparelho />
       <p role="status" aria-live="polite" className={estilos.alerta}>
         {alerta.ultimo}
       </p>
