@@ -263,4 +263,12 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
       'O restaurante da TV vem da própria sessão de TV, achada pelo hash do cookie antes de haver restaurante no contexto; renova o prazo de inatividade.',
     adr: 'docs/adr/0019-modo-tv-pwa-e-push.md',
   },
+  {
+    nome: 'app.email_do_usuario',
+    argumentos: 'p_usuario_id uuid',
+    papel: 'app_runtime',
+    motivo:
+      'A tela do plano sugere o e-mail de login do próprio usuário da sessão como e-mail do pagador; usuarios não tem restaurante_id.',
+    adr: 'docs/adr/0014-assinaturas-e-cobranca.md',
+  },
 ];

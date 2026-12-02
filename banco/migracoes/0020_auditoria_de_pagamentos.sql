@@ -39,3 +39,18 @@ CREATE POLICY assinaturas_em_criacao_isolamento ON public.assinaturas_em_criacao
 
 GRANT SELECT, INSERT, UPDATE (email_do_pagador, mp_assinatura_id, resolvida_em, abandonada_em)
   ON public.assinaturas_em_criacao TO app_runtime;
+
+-- O painel sugere o e-mail de login como pagador; usuarios não tem restaurante_id: docs/adr/0014-assinaturas-e-cobranca.md
+CREATE FUNCTION app.email_do_usuario(p_usuario_id uuid)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT u.email FROM public.usuarios u WHERE u.id = p_usuario_id
+$$;
+
+REVOKE ALL ON FUNCTION app.email_do_usuario(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.email_do_usuario(uuid) TO app_runtime;
+ALTER FUNCTION app.email_do_usuario(uuid) OWNER TO funcoes_privilegiadas;

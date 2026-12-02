@@ -29,7 +29,10 @@ test('dono assina pelo Mercado Pago falso, a cobrança paga ativa o restaurante 
   await demonstrar(pagina, '01-plano-em-teste', 'm10');
 
   await pagina.getByLabel(/^Básico/).check();
-  await pagina.getByLabel('E-mail da sua conta do Mercado Pago').fill('pagador@brasa.com.br');
+  const emailDoPagador = pagina.getByLabel('E-mail da sua conta do Mercado Pago');
+  await expect(emailDoPagador).toHaveValue(/@/);
+  await expect(pagina.getByText('Precisa ser o e-mail da sua conta Mercado Pago')).toBeVisible();
+  await emailDoPagador.fill('pagador@brasa.com.br');
   await pagina.getByRole('button', { name: 'Assinar pelo Mercado Pago' }).click();
   const pagar = pagina.getByRole('link', { name: 'Pagar no Mercado Pago' });
   await expect(pagar).toBeVisible();

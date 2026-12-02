@@ -6,6 +6,7 @@ import {
   criarRestaurante,
   definirHorarios,
   entrar,
+  obterEmailDeAcesso,
   pedirRedefinicaoDeSenha,
   publicarPersonalizacao,
   sair,
@@ -109,8 +110,9 @@ function registrarSessao(painel: FastifyInstance, dependencias: DependenciasDeId
     { preHandler: exigirSessao(dependencias, 'painel', ['completa']) },
     async (requisicao): Promise<RespostaSessaoDoPainel> => {
       const sessao = sessaoDa(requisicao);
+      const email = await obterEmailDeAcesso(dependencias, sessao.titularId);
       if (sessao.restauranteId === null || sessao.papel === null) {
-        return { restaurante: null };
+        return { restaurante: null, email };
       }
       const resumo = await consultarRestaurante(dependencias, {
         restauranteId: sessao.restauranteId,
@@ -125,6 +127,7 @@ function registrarSessao(painel: FastifyInstance, dependencias: DependenciasDeId
                 testeTerminaEm: resumo.testeTerminaEm?.toISOString() ?? null,
                 papel: sessao.papel,
               },
+        email,
       };
     },
   );
