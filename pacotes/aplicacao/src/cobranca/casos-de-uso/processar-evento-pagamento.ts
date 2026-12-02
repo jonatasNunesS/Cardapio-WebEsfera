@@ -4,6 +4,8 @@ import { decidirPelaConsulta, type ConsultaConfirmada } from '../decidir-mudanca
 import type { DependenciasDoProcessamentoDePagamento } from '../dependencias.ts';
 import type { EventoEmProcessamento } from '../portas/eventos-de-pagamento.ts';
 import type { GatewayPagamento } from '../portas/gateway-pagamento.ts';
+import type { MotivoDeSuspeita } from '../portas/eventos-de-pagamento.ts';
+import { divergenciaDaConsulta } from '../conferir-consulta.ts';
 
 export const TOPICOS_DE_PAGAMENTO = {
   assinatura: 'subscription_preapproval',
@@ -13,7 +15,17 @@ export const TOPICOS_DE_PAGAMENTO = {
 const PADRAO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export type DesfechoDoPagamento =
-  'ja-processado' | 'ignorado' | 'recurso-inexistente' | 'referencia-invalida' | 'aplicado' | 'sem-mudanca';
+  | 'ja-processado'
+  | 'ignorado'
+  | 'recurso-inexistente'
+  | 'referencia-invalida'
+  | 'aplicado'
+  | 'sem-mudanca'
+  | 'suspeito';
+
+export type DesfechoDaAplicacao =
+  | { readonly tipo: 'aplicado' | 'sem-mudanca' | 'referencia-invalida' }
+  | { readonly tipo: 'suspeito'; readonly motivo: MotivoDeSuspeita };
 
 async function consultar(
   gateway: GatewayPagamento,
@@ -32,26 +44,69 @@ async function consultar(
 }
 
 export async function aplicarConsulta(
-  dependencias: Pick<DependenciasDoProcessamentoDePagamento, 'assinaturas' | 'relogio'>,
+  dependencias: Pick<DependenciasDoProcessamentoDePagamento, 'assinaturas' | 'relogio' | 'contaRecebedora'>,
   consulta: ConsultaConfirmada,
   casoDeUso: string,
-): Promise<'aplicado' | 'sem-mudanca' | 'referencia-invalida'> {
+): Promise<DesfechoDaAplicacao> {
   const restauranteId = consulta.assinatura.referenciaExterna ?? '';
   if (!PADRAO_UUID.test(restauranteId)) {
-    return 'referencia-invalida';
+    return { tipo: 'referencia-invalida' };
   }
+  const conferencia: { motivo: MotivoDeSuspeita | null } = { motivo: null };
   const desfecho = await dependencias.assinaturas.alterarComTrava(
     { restauranteId, mpAssinaturaId: consulta.assinatura.id },
-    decidirPelaConsulta(consulta, dependencias.relogio.agora()),
+    (estado) => {
+      conferencia.motivo =
+        estado.assinatura === null
+          ? null
+          : divergenciaDaConsulta(consulta, estado.assinatura.plano, dependencias.contaRecebedora);
+      return conferencia.motivo === null
+        ? decidirPelaConsulta(consulta, dependencias.relogio.agora())(estado)
+        : null;
+    },
   );
   if (desfecho === 'assinatura-desconhecida') {
+    return assinaturaDesconhecida(dependencias, restauranteId, casoDeUso);
+  }
+  if (conferencia.motivo !== null) {
+    return { tipo: 'suspeito', motivo: conferencia.motivo };
+  }
+  return { tipo: desfecho === 'aplicada' ? 'aplicado' : 'sem-mudanca' };
+}
+
+// Só uma criação em aberto explica um ID que ainda não guardamos; fora disso, é suspeito.
+async function assinaturaDesconhecida(
+  dependencias: Pick<DependenciasDoProcessamentoDePagamento, 'assinaturas'>,
+  restauranteId: string,
+  casoDeUso: string,
+): Promise<DesfechoDaAplicacao> {
+  const abertas = await dependencias.assinaturas.criacoesEmAberto(restauranteId);
+  if (abertas.length > 0) {
     throw new ErroEstadoInconsistente(
       CODIGOS.PAGAMENTO_PROCESSAR_ASSINATURA_DESCONHECIDA,
-      'A assinatura consultada não existe neste restaurante',
+      'A assinatura consultada ainda está sendo criada neste restaurante',
       { modulo: 'cobranca', casoDeUso, restauranteId },
     );
   }
-  return desfecho === 'aplicada' ? 'aplicado' : 'sem-mudanca';
+  return { tipo: 'suspeito', motivo: 'assinatura_divergente' };
+}
+
+export function alertarSuspeita(
+  relator: DependenciasDoProcessamentoDePagamento['relator'],
+  casoDeUso: string,
+  dados: Readonly<Record<string, string>>,
+): void {
+  relator.reportar(
+    new ErroAplicacao(
+      CODIGOS.PAGAMENTO_PROCESSAR_CONSULTA_SUSPEITA,
+      'Reconsulta do Mercado Pago divergente',
+      {
+        modulo: 'cobranca',
+        casoDeUso,
+        dados,
+      },
+    ),
+  );
 }
 
 function avisarReferenciaInvalida(dependencias: DependenciasDoProcessamentoDePagamento, eventoId: string) {
@@ -78,10 +133,14 @@ async function processar(
     return 'recurso-inexistente';
   }
   const desfecho = await aplicarConsulta(dependencias, consulta, 'processarEventoPagamento');
-  if (desfecho === 'referencia-invalida') {
+  if (desfecho.tipo === 'referencia-invalida') {
     avisarReferenciaInvalida(dependencias, eventoId);
   }
-  return desfecho;
+  if (desfecho.tipo === 'suspeito') {
+    await dependencias.eventos.marcarSuspeito(eventoId, desfecho.motivo);
+    alertarSuspeita(dependencias.relator, 'processarEventoPagamento', { eventoId, motivo: desfecho.motivo });
+  }
+  return desfecho.tipo;
 }
 
 export async function processarEventoPagamento(

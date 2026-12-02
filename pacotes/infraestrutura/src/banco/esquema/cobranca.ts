@@ -54,4 +54,20 @@ export const eventosPagamento = pgTable('eventos_pagamento', {
   processadoEm: momento('processado_em'),
   tentativas: integer('tentativas').notNull().default(0),
   ultimoErroCodigo: text('ultimo_erro_codigo'),
+  suspeita: text('suspeita'),
 });
+
+export const assinaturasEmCriacao = pgTable(
+  'assinaturas_em_criacao',
+  {
+    restauranteId: restauranteId(),
+    id: idUuidV7(),
+    planoId: uuid('plano_id').notNull(),
+    emailDoPagador: text('email_do_pagador'),
+    criadaEm: momento('criada_em').notNull(),
+    mpAssinaturaId: text('mp_assinatura_id'),
+    resolvidaEm: momento('resolvida_em'),
+    abandonadaEm: momento('abandonada_em'),
+  },
+  (tabela) => [primaryKey({ columns: [tabela.restauranteId, tabela.id] })],
+);

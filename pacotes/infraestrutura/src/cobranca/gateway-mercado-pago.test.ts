@@ -12,7 +12,6 @@ const pedido = {
   valorCentavos: 9900,
   emailDoPagador: 'dono@exemplo.com.br',
   urlDeRetorno: 'https://painel.exemplo.com.br/plano',
-  chaveDeIdempotencia: '6f2b1c4e-9a7d-4e3b-8c1a-2d5f6e7a8b9c',
 };
 
 let falso: MercadoPagoFalso;
@@ -59,18 +58,26 @@ describe('adaptador HTTP do Mercado Pago', () => {
     });
   });
 
-  it('a mesma chave de idempotência devolve a mesma assinatura', async () => {
-    const chave = { ...pedido, chaveDeIdempotencia: 'b3c1a2d4-0000-4000-8000-000000000001' };
-    const [primeira, segunda] = [
-      await gateway().criarAssinatura(chave),
-      await gateway().criarAssinatura(chave),
-    ];
+  it('lê valor, moeda e conta recebedora para a reconsulta conferir', async () => {
+    const criada = await gateway().criarAssinatura(pedido);
 
-    expect(segunda.id).toBe(primeira.id);
+    expect(await gateway().consultarAssinatura(criada.id)).toMatchObject({
+      valorCentavos: 9900,
+      moeda: 'BRL',
+      contaRecebedora: '100200300',
+    });
+  });
+
+  it('busca as assinaturas pelo payer_email, o filtro documentado', async () => {
+    const email = `busca-${String(Date.now())}@exemplo.com.br`;
+    const criada = await gateway().criarAssinatura({ ...pedido, emailDoPagador: email });
+
+    expect((await gateway().buscarPorEmailDoPagador(email)).map((item) => item.id)).toEqual([criada.id]);
+    expect(await gateway().buscarPorEmailDoPagador('ninguem@exemplo.com.br')).toEqual([]);
   });
 
   it('consulta assinatura e cobranças com o vocabulário do domínio', async () => {
-    const criada = await gateway().criarAssinatura({ ...pedido, chaveDeIdempotencia: 'c-2' });
+    const criada = await gateway().criarAssinatura(pedido);
     await falso.autorizar(criada.id);
     const paga = await falso.cobrar(criada.id, 'approved', new Date('2026-11-01T15:00:00Z'));
     const recusada = await falso.cobrar(criada.id, 'rejected');

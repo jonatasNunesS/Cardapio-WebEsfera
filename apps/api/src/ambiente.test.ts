@@ -21,6 +21,7 @@ const BASE = {
   BUCKET_PUBLICO: 'publico',
   URL_PUBLICA_MIDIA: 'https://midia.exemplo.com.br',
   MP_ACCESS_TOKEN: 'APP_USR-token',
+  MP_ID_DA_CONTA: '100200300',
   MP_WEBHOOK_SECRET: 'segredo-do-webhook-real',
 };
 

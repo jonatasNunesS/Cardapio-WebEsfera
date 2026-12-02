@@ -20,6 +20,7 @@ export interface AmbienteDaCobranca {
   readonly URL_PAINEL: string;
   readonly URL_MERCADO_PAGO: string;
   readonly MP_ACCESS_TOKEN: string;
+  readonly MP_ID_DA_CONTA: string;
   readonly MP_WEBHOOK_SECRET: string;
   readonly MP_WEBHOOK_SECRET_ANTERIOR?: string | undefined;
   readonly MP_TOLERANCIA_DO_AVISO_MIN: number;
@@ -50,6 +51,7 @@ export function dependenciasDaAssinatura(
     }),
     relogio: { agora: () => new Date() },
     urlDeRetorno: new URL('/plano', ambiente.URL_PAINEL).toString(),
+    contaRecebedora: ambiente.MP_ID_DA_CONTA,
   };
 }
 

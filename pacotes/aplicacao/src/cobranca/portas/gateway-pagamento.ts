@@ -6,7 +6,6 @@ export interface PedidoDeAssinatura {
   readonly valorCentavos: number;
   readonly emailDoPagador: string;
   readonly urlDeRetorno: string;
-  readonly chaveDeIdempotencia: string;
 }
 
 export interface AssinaturaNoProvedor {
@@ -15,6 +14,9 @@ export interface AssinaturaNoProvedor {
   readonly referenciaExterna: string | null;
   readonly initPoint: string;
   readonly proximaCobrancaEm: Date | null;
+  readonly valorCentavos: number | null;
+  readonly moeda: string | null;
+  readonly contaRecebedora: string | null;
 }
 
 export interface CobrancaNoProvedor {
@@ -31,4 +33,5 @@ export interface GatewayPagamento {
   consultarAssinatura(id: string): Promise<AssinaturaNoProvedor | null>;
   consultarCobranca(id: string): Promise<CobrancaNoProvedor | null>;
   listarCobrancas(assinaturaId: string): Promise<readonly CobrancaNoProvedor[]>;
+  buscarPorEmailDoPagador(email: string): Promise<readonly AssinaturaNoProvedor[]>;
 }

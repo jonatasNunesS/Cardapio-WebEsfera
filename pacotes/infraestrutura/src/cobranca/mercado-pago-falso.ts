@@ -6,7 +6,10 @@ export interface OpcoesDoMercadoPagoFalso {
   readonly tokenDeAcesso: string;
   readonly segredoDoWebhook: string;
   readonly webhook?: { readonly url: string; readonly host: string } | undefined;
+  readonly idDaConta?: number | undefined;
 }
+
+export const ID_DA_CONTA_DO_FALSO = 100200300;
 
 interface AssinaturaFalsa {
   id: string;
@@ -16,7 +19,8 @@ interface AssinaturaFalsa {
   reason: string;
   init_point: string;
   next_payment_date: string | null;
-  auto_recurring: { transaction_amount: number };
+  collector_id: number;
+  auto_recurring: { transaction_amount: number; currency_id: string };
 }
 
 interface CobrancaFalsa {
@@ -100,7 +104,6 @@ function enviarAviso(opcoes: OpcoesDoMercadoPagoFalso, topico: string, id: strin
 export function criarMercadoPagoFalso(opcoes: OpcoesDoMercadoPagoFalso): MercadoPagoFalso {
   const assinaturas = new Map<string, AssinaturaFalsa>();
   const cobrancas = new Map<string, CobrancaFalsa>();
-  const idempotencia = new Map<string, string>();
   const avisosEnviados: { topico: string; id: string; status: number }[] = [];
   let fora = false;
   let proximaCobranca = randomInt(1_000_000_000, 9_000_000_000);
@@ -110,14 +113,9 @@ export function criarMercadoPagoFalso(opcoes: OpcoesDoMercadoPagoFalso): Mercado
   }
 
   async function criarAssinatura(requisicao: IncomingMessage, resposta: ServerResponse): Promise<void> {
-    const chave = requisicao.headers['x-idempotency-key'];
-    const repetida = typeof chave === 'string' ? idempotencia.get(chave) : undefined;
-    if (repetida !== undefined) {
-      responder(resposta, 201, assinaturas.get(repetida));
-      return;
-    }
     const corpo = await lerCorpo(requisicao);
-    const recorrencia = corpo.auto_recurring as { transaction_amount?: number } | undefined;
+    const recorrencia = corpo.auto_recurring as
+      { transaction_amount?: number; currency_id?: string } | undefined;
     if (typeof corpo.payer_email !== 'string' || typeof corpo.external_reference !== 'string') {
       responder(resposta, 400, { message: 'payer_email e external_reference são obrigatórios' });
       return;
@@ -131,13 +129,20 @@ export function criarMercadoPagoFalso(opcoes: OpcoesDoMercadoPagoFalso): Mercado
       reason: String(corpo.reason),
       init_point: `https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=${id}`,
       next_payment_date: null,
-      auto_recurring: { transaction_amount: recorrencia?.transaction_amount ?? 0 },
+      collector_id: opcoes.idDaConta ?? ID_DA_CONTA_DO_FALSO,
+      auto_recurring: {
+        transaction_amount: recorrencia?.transaction_amount ?? 0,
+        currency_id: recorrencia?.currency_id ?? '',
+      },
     };
     assinaturas.set(id, assinatura);
-    if (typeof chave === 'string') {
-      idempotencia.set(chave, id);
-    }
     responder(resposta, 201, assinatura);
+  }
+
+  function buscarAssinaturas(url: URL, resposta: ServerResponse): void {
+    const email = url.searchParams.get('payer_email');
+    const achadas = [...assinaturas.values()].filter((assinatura) => assinatura.payer_email === email);
+    responder(resposta, 200, { paging: { total: achadas.length, limit: 50, offset: 0 }, results: achadas });
   }
 
   function buscarCobrancas(url: URL, resposta: ServerResponse): void {
@@ -200,6 +205,10 @@ export function criarMercadoPagoFalso(opcoes: OpcoesDoMercadoPagoFalso): Mercado
     const [, recurso, id] = url.pathname.split('/');
     if (requisicao.method === 'POST' && url.pathname === '/preapproval') {
       await criarAssinatura(requisicao, resposta);
+      return;
+    }
+    if (recurso === 'preapproval' && id === 'search') {
+      buscarAssinaturas(url, resposta);
       return;
     }
     if (recurso === 'authorized_payments' && id === 'search') {

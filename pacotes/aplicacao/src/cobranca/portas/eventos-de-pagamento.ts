@@ -18,10 +18,18 @@ export interface RegistroDeAvisos {
   registrar(aviso: AvisoRecebido): Promise<EventoRegistrado>;
 }
 
+export type MotivoDeSuspeita =
+  | 'referencia_divergente'
+  | 'assinatura_divergente'
+  | 'valor_divergente'
+  | 'moeda_divergente'
+  | 'conta_divergente';
+
 export interface EventosDePagamento {
   iniciar(eventoId: string, agora: Date): Promise<EventoEmProcessamento | null>;
   concluir(eventoId: string, agora: Date): Promise<void>;
   registrarFalha(eventoId: string, codigo: string): Promise<void>;
+  marcarSuspeito(eventoId: string, motivo: MotivoDeSuspeita): Promise<void>;
   listarPendentes(recebidosAntesDe: Date, limite: number): Promise<readonly string[]>;
 }
 

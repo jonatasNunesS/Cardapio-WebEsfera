@@ -25,6 +25,7 @@ const ARMAZENAMENTO = {
 const MERCADO_PAGO = {
   URL_MERCADO_PAGO: URL_DO_MERCADO_PAGO_FALSO,
   MP_ACCESS_TOKEN: 'TEST-e2e-token-do-mercado-pago-falso',
+  MP_ID_DA_CONTA: '100200300',
   MP_WEBHOOK_SECRET: 'segredo-e2e-do-webhook-falso',
 };
 

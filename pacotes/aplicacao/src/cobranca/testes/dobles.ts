@@ -95,7 +95,61 @@ export class AssinaturasEmMemoria implements RepositorioDeAssinaturas {
     return Promise.resolve(this.linha(restauranteId).restaurante);
   }
 
-  guardarNova(restauranteId: string, nova: NovaAssinatura) {
+  readonly criacoes = new Map<
+    string,
+    {
+      restauranteId: string;
+      planoId: string;
+      emailDoPagador: string | null;
+      criadaEm: Date;
+      desfecho: string | null;
+    }
+  >();
+  falharAoGuardar = false;
+
+  iniciarCriacao(restauranteId: string, criacao: { planoId: string; emailDoPagador: string }, agora: Date) {
+    const aberta = [...this.criacoes.values()].some(
+      (c) => c.restauranteId === restauranteId && c.desfecho === null,
+    );
+    if (aberta) {
+      return Promise.resolve('em-andamento' as const);
+    }
+    const criacaoId = `0190a1b2-c3d4-7e5f-8a9b-3000000000${String(this.criacoes.size + 1).padStart(2, '0')}`;
+    this.criacoes.set(criacaoId, { restauranteId, ...criacao, criadaEm: agora, desfecho: null });
+    return Promise.resolve({ criacaoId });
+  }
+
+  criacoesEmAberto(restauranteId: string) {
+    return Promise.resolve(
+      [...this.criacoes.entries()]
+        .filter(([, c]) => c.restauranteId === restauranteId && c.desfecho === null)
+        .map(([id, c]) => ({
+          id,
+          planoId: c.planoId,
+          emailDoPagador: c.emailDoPagador ?? '',
+          criadaEm: c.criadaEm,
+        })),
+    );
+  }
+
+  abandonarCriacao(_restauranteId: string, criacaoId: string) {
+    const criacao = this.criacoes.get(criacaoId);
+    if (criacao !== undefined) {
+      this.criacoes.set(criacaoId, { ...criacao, emailDoPagador: null, desfecho: 'abandonada' });
+    }
+    return Promise.resolve();
+  }
+
+  guardarNova(restauranteId: string, nova: NovaAssinatura, criacaoId?: string) {
+    if (this.falharAoGuardar) {
+      return Promise.reject(new Error('banco fora ao gravar o ID'));
+    }
+    if (criacaoId !== undefined) {
+      const criacao = this.criacoes.get(criacaoId);
+      if (criacao !== undefined) {
+        this.criacoes.set(criacaoId, { ...criacao, emailDoPagador: null, desfecho: 'resolvida' });
+      }
+    }
     const linha = this.linha(restauranteId);
     const existente = linha.assinaturas.find((a) => a.mpAssinaturaId === nova.mpAssinaturaId);
     if (existente !== undefined) {
@@ -173,8 +227,12 @@ export class GatewayFalso implements GatewayPagamento {
   readonly pedidos: PedidoDeAssinatura[] = [];
   falhar = false;
   consultas = 0;
+  readonly emails = new Map<string, string>();
+
+  aoCriar: () => void = () => undefined;
 
   criarAssinatura(pedido: PedidoDeAssinatura) {
+    this.aoCriar();
     this.pedidos.push(pedido);
     const id = `preapproval-${String(this.pedidos.length)}`;
     const criada: AssinaturaNoProvedor = {
@@ -183,7 +241,11 @@ export class GatewayFalso implements GatewayPagamento {
       referenciaExterna: pedido.referenciaExterna,
       initPoint: `https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=${id}`,
       proximaCobrancaEm: null,
+      valorCentavos: pedido.valorCentavos,
+      moeda: 'BRL',
+      contaRecebedora: '100200300',
     };
+    this.emails.set(id, pedido.emailDoPagador);
     this.assinaturas.set(id, criada);
     return Promise.resolve(criada);
   }
@@ -205,6 +267,12 @@ export class GatewayFalso implements GatewayPagamento {
     return this.consultar([...this.cobrancas.values()].filter((c) => c.assinaturaId === assinaturaId));
   }
 
+  buscarPorEmailDoPagador(email: string) {
+    return this.consultar(
+      [...this.assinaturas.values()].filter((assinatura) => this.emails.get(assinatura.id) === email),
+    );
+  }
+
   autorizar(id: string, mudancas: Partial<AssinaturaNoProvedor> = {}): void {
     const atual = this.assinaturas.get(id);
     if (atual !== undefined) {
@@ -216,7 +284,7 @@ export class GatewayFalso implements GatewayPagamento {
 export class EventosEmMemoria {
   readonly eventos = new Map<
     string,
-    AvisoRecebido & { processadoEm: Date | null; recebidoEm: Date; falha: string | null }
+    AvisoRecebido & { processadoEm: Date | null; recebidoEm: Date; falha: string | null; suspeita?: string }
   >();
   private proximo = 1;
 
@@ -250,6 +318,14 @@ export class EventosEmMemoria {
     const evento = this.eventos.get(eventoId);
     if (evento !== undefined) {
       evento.falha = codigo;
+    }
+    return Promise.resolve();
+  }
+
+  marcarSuspeito(eventoId: string, motivo: string): Promise<void> {
+    const evento = this.eventos.get(eventoId);
+    if (evento !== undefined) {
+      evento.suspeita = motivo;
     }
     return Promise.resolve();
   }
