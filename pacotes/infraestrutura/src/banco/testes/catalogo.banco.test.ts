@@ -217,11 +217,13 @@ describe('catálogo do banco', () => {
   const RECEBEM_ID_DE_TITULAR: Readonly<Record<string, string>> = {
     'app.listar_vinculos':
       'Roda no login, depois da senha conferida e antes de existir sessão; devolve só ids de restaurante e papéis.',
+    'app.criar_sessao':
+      'Cria a sessão depois de senha e TOTP conferidos no app; o banco não tem como conferir argon2 nem o segredo cifrado.',
   };
 
   it('5b. nenhuma função privilegiada recebe o id de um usuário ou de um admin, salvo as exceções com motivo', () => {
     const recebem = FUNCOES_PRIVILEGIADAS.filter((funcao) =>
-      /\bp_(usuario|administrador)_id\b/.test(funcao.argumentos),
+      /\bp_(usuario|administrador|titular)_id\b/.test(funcao.argumentos),
     ).map((funcao) => funcao.nome);
     expect(recebem).toEqual(Object.keys(RECEBEM_ID_DE_TITULAR));
   });
