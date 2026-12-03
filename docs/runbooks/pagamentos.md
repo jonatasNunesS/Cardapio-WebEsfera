@@ -48,6 +48,8 @@ sandbox, com usuários de teste:
 - [ ] um `payer_email` diferente da conta de quem paga é recusado, e com qual
       mensagem;
 - [ ] o `collector_id` da assinatura é o `MP_ID_DA_CONTA` configurado.
+- [ ] `PUT /preapproval/{id}` com `status` `canceled` cancela uma assinatura
+      pendente, e o link antigo deixa de aceitar pagamento.
 
 Se o aviso de assinatura não chegar, o piloto ainda funciona: a conciliação
 diária ativa a assinatura paga em até 24 h. Mas o dono espera até um dia
@@ -66,6 +68,16 @@ SELECT id, topico, recurso_id, suspeita, recebido_em FROM eventos_pagamento
 ```
 
 Confira o recurso na API (seção abaixo) antes de qualquer ação manual.
+
+## Duas assinaturas autorizadas
+
+O alerta `PAGAMENTO_CONCILIAR_DUAS_AUTORIZADAS` quer dizer que o Mercado Pago
+tem mais de uma assinatura autorizada do mesmo restaurante: o dono está sendo
+cobrado duas vezes. Os IDs vêm no alerta. Confira cada um na API (seção
+"Conferir uma assinatura na API"), fale com o dono, cancele a que não é a
+guardada como atual (`SELECT mp_assinatura_id FROM assinaturas WHERE
+restaurante_id = '...' AND situacao <> 'cancelada'`) e estorne o que foi
+cobrado nela pelo painel do Mercado Pago.
 
 ## Sandbox, antes do piloto
 
