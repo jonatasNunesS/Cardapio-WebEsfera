@@ -54,6 +54,7 @@ const SITUACOES_DA_ASSINATURA: Readonly<Record<string, SituacaoDaAssinatura>> = 
   authorized: 'autorizada',
   paused: 'pausada',
   cancelled: 'cancelada',
+  canceled: 'cancelada',
 };
 
 const SITUACOES_DA_COBRANCA: Readonly<Record<string, SituacaoDaCobranca>> = {
@@ -111,6 +112,7 @@ interface Requisicao {
   readonly operacao: string;
   readonly caminho: string;
   readonly corpo?: unknown;
+  readonly metodo?: 'PUT';
 }
 
 export function criarGatewayMercadoPago(configuracao: ConfiguracaoDoMercadoPago): GatewayPagamento {
@@ -119,7 +121,7 @@ export function criarGatewayMercadoPago(configuracao: ConfiguracaoDoMercadoPago)
   async function chamar(requisicao: Requisicao): Promise<Response> {
     try {
       return await fetch(`${base}${requisicao.caminho}`, {
-        method: requisicao.corpo === undefined ? 'GET' : 'POST',
+        method: requisicao.metodo ?? (requisicao.corpo === undefined ? 'GET' : 'POST'),
         headers: {
           authorization: `Bearer ${configuracao.tokenDeAcesso}`,
           accept: 'application/json',
@@ -207,6 +209,19 @@ export function criarGatewayMercadoPago(configuracao: ConfiguracaoDoMercadoPago)
         esquemaBuscaDeAssinaturas,
       );
       return resposta.results.map(paraAssinatura);
+    },
+    // A gestão de assinaturas documenta o PUT com status "canceled", com um "l" só: docs/adr/0014-assinaturas-e-cobranca.md
+    async cancelarAssinatura(id) {
+      const resposta = await chamar({
+        operacao: 'cancelarAssinatura',
+        caminho: caminho('/preapproval', id),
+        metodo: 'PUT',
+        corpo: { status: 'canceled' },
+      });
+      await resposta.body?.cancel();
+      if (!resposta.ok) {
+        throw falha('cancelarAssinatura', CODIGOS.PAGAMENTO_GATEWAY_REQUISICAO_FALHOU, resposta.status);
+      }
     },
     async listarCobrancas(assinaturaId) {
       const cobrancas: CobrancaNoProvedor[] = [];

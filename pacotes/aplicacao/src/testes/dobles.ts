@@ -137,7 +137,12 @@ export class ContasEmMemoria implements RepositorioDeContas {
     return Promise.resolve(usuario ? { usuarioId: usuario.id, hashSenha: usuario.hashSenha } : null);
   }
 
-  emailDoUsuario(usuarioId: string): Promise<string | null> {
+  readonly titularesDasSessoes = new Map<string, string>();
+  titularDaSessao: (hashSessao: string) => string | undefined = (hashSessao) =>
+    this.titularesDasSessoes.get(hashSessao);
+
+  emailDaSessao(hashSessao: string): Promise<string | null> {
+    const usuarioId = this.titularDaSessao(hashSessao);
     return Promise.resolve(this.usuarios.find((usuario) => usuario.id === usuarioId)?.email ?? null);
   }
 
@@ -456,6 +461,10 @@ export class HorariosEmMemoria implements RepositorioDeHorarios {
 export function dependenciasDeIdentidade() {
   const sessoes = new SessoesEmMemoria();
   const contas = new ContasEmMemoria();
+  contas.titularDaSessao = (hashSessao) =>
+    sessoes.guardadas.find(
+      (item) => item.hashId === hashSessao && !item.revogada && item.publico === 'painel',
+    )?.titularId;
   contas.aoRedefinir = (usuarioId) => {
     sessoes.revogarDoTitular(usuarioId);
   };

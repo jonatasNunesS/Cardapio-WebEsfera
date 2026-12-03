@@ -139,6 +139,25 @@ export function criarMercadoPagoFalso(opcoes: OpcoesDoMercadoPagoFalso): Mercado
     responder(resposta, 201, assinatura);
   }
 
+  async function alterarAssinatura(
+    requisicao: IncomingMessage,
+    resposta: ServerResponse,
+    id: string,
+  ): Promise<void> {
+    const corpo = await lerCorpo(requisicao);
+    const assinatura = assinaturas.get(id);
+    if (assinatura === undefined) {
+      responder(resposta, 404, { message: 'not found' });
+      return;
+    }
+    if (corpo.status !== 'canceled') {
+      responder(resposta, 400, { message: 'o falso só cancela' });
+      return;
+    }
+    assinatura.status = 'cancelled';
+    responder(resposta, 200, { id, status: assinatura.status });
+  }
+
   function buscarAssinaturas(url: URL, resposta: ServerResponse): void {
     const email = url.searchParams.get('payer_email');
     const achadas = [...assinaturas.values()].filter((assinatura) => assinatura.payer_email === email);
@@ -205,6 +224,10 @@ export function criarMercadoPagoFalso(opcoes: OpcoesDoMercadoPagoFalso): Mercado
     const [, recurso, id] = url.pathname.split('/');
     if (requisicao.method === 'POST' && url.pathname === '/preapproval') {
       await criarAssinatura(requisicao, resposta);
+      return;
+    }
+    if (requisicao.method === 'PUT' && recurso === 'preapproval' && id !== undefined) {
+      await alterarAssinatura(requisicao, resposta, id);
       return;
     }
     if (recurso === 'preapproval' && id === 'search') {

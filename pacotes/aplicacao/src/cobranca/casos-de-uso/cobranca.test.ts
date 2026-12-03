@@ -159,18 +159,22 @@ describe('EscolherPlanoEAssinar', () => {
     expect(gateway.pedidos).toEqual([]);
   });
 
-  it('repetir o mesmo plano pendente devolve o mesmo link sem nova chamada', async () => {
+  it('nova tentativa com uma pendente (e-mail errado) cancela a anterior no Mercado Pago e cria outra', async () => {
     await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
-    const repetido = await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, {
+    const corrigido = await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, {
       ...pedido,
+      emailDoPagador: 'certo@exemplo.com.br',
       chaveDeIdempotencia: 'outra',
     });
 
-    expect(repetido.ok && repetido.valor.initPoint).toContain('preapproval-1');
-    expect(gateway.pedidos).toHaveLength(1);
+    expect(corrigido.ok && corrigido.valor.initPoint).toContain('preapproval-2');
+    expect(gateway.cancelamentos).toEqual(['preapproval-1']);
+    expect(gateway.assinaturas.get('preapproval-1')?.situacao).toBe('cancelada');
+    expect(gateway.pedidos[1]?.emailDoPagador).toBe('certo@exemplo.com.br');
+    expect(assinaturas.linha().assinaturas.map((a) => a.situacao)).toEqual(['cancelada', 'pendente']);
   });
 
-  it('trocar de plano ainda pendente cancela a pendente e cria outra', async () => {
+  it('trocar de plano ainda pendente cancela a pendente no Mercado Pago e cria outra', async () => {
     await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
     await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, { ...pedido, codigoDoPlano: 'pro' });
 
@@ -179,7 +183,57 @@ describe('EscolherPlanoEAssinar', () => {
       ['basico', 'cancelada'],
       ['pro', 'pendente'],
     ]);
+    expect(gateway.cancelamentos).toEqual(['preapproval-1']);
     expect(gateway.pedidos[1]?.valorCentavos).toBe(14900);
+  });
+
+  it('a pendente já foi paga no Mercado Pago: não cancela, não cria e não ativa sem o worker', async () => {
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
+    gateway.autorizar('preapproval-1');
+
+    const resultado = await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
+
+    expect(resultado.ok ? null : resultado.erro.codigo).toBe(CODIGOS.ASSINATURA_ESCOLHER_JA_AUTORIZADA);
+    expect(gateway.cancelamentos).toEqual([]);
+    expect(gateway.pedidos).toHaveLength(1);
+    expect((await assinaturas.assinaturaAtual(RESTAURANTE))?.situacao).toBe('pendente');
+  });
+
+  it('o Mercado Pago recusa o cancelamento: lança e não cria a nova', async () => {
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
+    gateway.falharAoCancelar = true;
+
+    await expect(escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido)).rejects.toThrow();
+    expect(gateway.pedidos).toHaveLength(1);
+  });
+
+  it('criação aberta há mais de 2 min sem nada no Mercado Pago não trava: abandona e cria', async () => {
+    await assinaturas.iniciarCriacao(
+      RESTAURANTE,
+      { planoId: PLANOS[0]?.id ?? '', emailDoPagador: 'errado@exemplo.com.br' },
+      relogio.agora(),
+    );
+    relogio.atual = new Date(relogio.atual.getTime() + 3 * 60_000);
+
+    const resultado = await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
+
+    expect(resultado.ok).toBe(true);
+    expect(gateway.pedidos).toHaveLength(1);
+  });
+
+  it('criação aberta que a busca liga a uma pendente: cancela essa e cria a nova, sem 409', async () => {
+    assinaturas.falharAoGuardar = true;
+    await expect(escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido)).rejects.toThrow();
+    assinaturas.falharAoGuardar = false;
+    relogio.atual = new Date(relogio.atual.getTime() + 3 * 60_000);
+
+    const resultado = await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, {
+      ...pedido,
+      emailDoPagador: 'certo@exemplo.com.br',
+    });
+
+    expect(resultado.ok && resultado.valor.initPoint).toContain('preapproval-2');
+    expect(gateway.cancelamentos).toEqual(['preapproval-1']);
   });
 
   it.each<[string, AcessoAoRestaurante, typeof pedido, string]>([
@@ -679,6 +733,38 @@ describe('rotinas diárias', () => {
     expect(await conciliarAssinatura(dependenciasDoProcessamento(), RESTAURANTE)).toBe('aplicado');
     expect(assinaturas.linha().restaurante.situacaoAtual).toBe('ativo');
     expect(await conciliarAssinatura(dependenciasDoProcessamento(), RESTAURANTE)).toBe('sem-mudanca');
+  });
+
+  it('duas assinaturas autorizadas no Mercado Pago para o mesmo restaurante: alerta sem dado pessoal', async () => {
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, { ...pedido, codigoDoPlano: 'pro' });
+    gateway.autorizar('preapproval-1');
+    gateway.autorizar('preapproval-2', { valorCentavos: 14900 });
+
+    await conciliarAssinatura(dependenciasDoProcessamento(), RESTAURANTE);
+
+    const alerta = relator.reportados.find(
+      (erro) => erro instanceof ErroAplicacao && erro.codigo === CODIGOS.PAGAMENTO_CONCILIAR_DUAS_AUTORIZADAS,
+    );
+    expect(alerta).toMatchObject({
+      contexto: { dados: { restauranteId: RESTAURANTE, assinaturas: 'preapproval-1,preapproval-2' } },
+    });
+    expect(JSON.stringify(alerta)).not.toContain('@');
+  });
+
+  it('uma só autorizada: a conciliação não alerta', async () => {
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, { ...pedido, codigoDoPlano: 'pro' });
+    gateway.autorizar('preapproval-2', { valorCentavos: 14900 });
+
+    await conciliarAssinatura(dependenciasDoProcessamento(), RESTAURANTE);
+
+    expect(
+      relator.reportados.some(
+        (erro) =>
+          erro instanceof ErroAplicacao && erro.codigo === CODIGOS.PAGAMENTO_CONCILIAR_DUAS_AUTORIZADAS,
+      ),
+    ).toBe(false);
   });
 
   it('sem assinatura, a conciliação não consulta o Mercado Pago', async () => {

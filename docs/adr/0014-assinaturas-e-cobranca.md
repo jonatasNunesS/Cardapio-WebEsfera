@@ -174,13 +174,15 @@ A régua diária roda a cada 24 horas a partir do início do worker, então o di
   Pago: a referência do `POST /preapproval` não documenta o header
   `X-Idempotency-Key` (o SDK o envia em toda chamada, mas não inventamos
   comportamento da API). Quem impede a assinatura duplicada é a linha em
-  criação (seção Auditoria). Mesmo plano já pendente devolve o mesmo link sem
-  chamar o Mercado Pago; outro plano pendente cancela o anterior localmente.
-  Assinatura autorizada ou pausada recusa a troca (suporte, por enquanto).
+  criação (seção Auditoria). Com uma assinatura pendente, todo pedido novo,
+  do mesmo plano ou de outro, cancela a pendente no Mercado Pago antes de
+  criar a nova (seção "Correção da trava"). Assinatura autorizada ou pausada
+  recusa a troca (suporte, por enquanto).
 - O e-mail do pagador precisa ser o da conta Mercado Pago de quem paga: sem
   plano, o Mercado Pago confere se o e-mail informado é o do pagador e recusa
   o pagamento se não for (referência do `POST /preapproval`). A tela sugere o
-  e-mail de login como valor inicial (função `app.email_do_usuario`), com o
+  e-mail de login como valor inicial (função `app.email_do_usuario`, que
+  recebe o resumo da sessão e não um id; ver "Correção da trava"), com o
   aviso "precisa ser o e-mail da sua conta Mercado Pago". O e-mail fica
   gravado só na linha em criação e é apagado quando ela se resolve ou é
   abandonada. Nunca vai para log nem para o Sentry.
@@ -266,6 +268,44 @@ os filtros documentados do `GET /preapproval/search` são `q`, `payer_id`,
 `payer_email`, `preapproval_plan_id`, `transaction_amount`, `semaphore`,
 `status`, `sort`, `offset` e `limit`. Seguimos a documentação.
 
+### Correção da trava e do e-mail (2026-12-03)
+
+O PR da auditoria deixou dois problemas, achados na revisão depois do merge:
+
+1. **Pendente presa.** Com uma assinatura pendente, repetir o mesmo plano
+   devolvia o link antigo, com o e-mail que o dono digitou. Com o e-mail
+   errado, o Mercado Pago recusa o pagamento, e o dono não tinha como trocar.
+   Trocar de plano marcava a pendente como cancelada só no nosso banco: ela
+   continuava viva no Mercado Pago, e o dono podia pagar os dois links.
+2. **E-mail de qualquer usuário.** `app.email_do_usuario(uuid)` recebia o id
+   por parâmetro. Qualquer código com o papel `app_runtime` lia o e-mail de
+   qualquer usuário. O teste 5 do catálogo não pegou porque não comparava os
+   argumentos do banco com a lista, nem o valor do `search_path`.
+
+Decisões:
+
+- A gestão de assinaturas documenta o cancelamento oficial: `PUT
+/preapproval/{id}` com `status` `canceled`, com um "l" só. A leitura devolve
+  `cancelled`, com dois; o gateway aceita as duas grafias na leitura. A página
+  não diz nada específico sobre cancelar uma pendente; o sandbox confirma.
+- Um pedido novo com uma pendente: reconsulta a pendente. Se o Mercado Pago
+  diz que ela já não está pendente (foi paga), não cancela, não cria e não
+  ativa: responde "Seu pagamento já foi recebido" e o worker aplica pela
+  reconsulta de sempre. Se está pendente, cancela no Mercado Pago e só depois
+  cria a nova. Se o cancelamento falha, nada é criado e o erro sobe.
+- O 409 `ASSINATURA_ESCOLHER_EM_ANDAMENTO` vale só para uma linha em criação
+  de menos de 2 min, que é a chamada ao Mercado Pago em curso. Uma linha mais
+  antiga é resolvida pela busca do e-mail (ligada) ou abandonada, e o pedido
+  segue. Antes, uma linha ligada pela busca ainda devolvia 409.
+- A conciliação diária reconsulta até 5 assinaturas do restaurante (as mais
+  recentes) e alerta `PAGAMENTO_CONCILIAR_DUAS_AUTORIZADAS` se mais de uma
+  estiver autorizada com o nosso `external_reference`. O alerta leva só o
+  restaurante e os IDs do Mercado Pago.
+- Migração `0021`: `app.email_do_usuario(p_hash_sessao text)` devolve o e-mail
+  do titular de uma sessão do painel não revogada, achada pelo resumo do
+  cookie. Sem o cookie, não há como ler o e-mail de ninguém. O teste 5 agora
+  compara os argumentos e exige `search_path=pg_catalog, pg_temp`.
+
 ### Notificação de assinatura: a garantia é a conciliação
 
 A página de webhooks se contradiz: lista `subscription_preapproval` e
@@ -302,8 +342,9 @@ aviso, uma assinatura paga é ativada em até 24 h (teste
   Sentry, e alguém precisa olhar.
 - Estorno de um pagamento já aplicado não reduz o acesso já pago no M10: o
   `pago_ate` do restaurante é o maior entre os registrados.
-- Troca de plano com assinatura autorizada fica para depois (exige cancelar a
-  assinatura no Mercado Pago, um quinto endpoint).
+- Troca de plano com assinatura autorizada fica para depois. O cancelamento
+  (`PUT /preapproval/{id}`) já existe para a pendente; usar na autorizada
+  exige decidir o que acontece com o período já pago.
 - Pendência jurídica: nota fiscal de serviço fora do MVP.
 - Preços provisórios até a decisão do dono antes do piloto.
 
@@ -320,4 +361,6 @@ aviso, uma assinatura paga é ativada em até 24 h (teste
 - Webhooks de assinaturas (lida em 2026-12-01): https://www.mercadopago.com.br/developers/pt/docs/subscriptions/additional-content/your-integrations/notifications/webhooks
 - Criar assinatura, `POST /preapproval` (lida em 2026-12-01): https://www.mercadopago.com.br/developers/pt/reference/online-payments/subscriptions/create-preapproval/post
 - Buscar assinaturas, `GET /preapproval/search` (lida em 2026-12-02): https://www.mercadopago.com.br/developers/pt/reference/online-payments/subscriptions/search-preapproval/get
+- Gestão de assinaturas, cancelar com `PUT` e `status` `canceled` (lida em 2026-12-03): https://www.mercadopago.com.br/developers/pt/docs/subscriptions/integration-configuration/subscription-management
+- Atualizar assinatura, `PUT /preapproval/{id}` (lida em 2026-12-03; a lista de valores de `status` fica num bloco recolhido que não consegui ler): https://www.mercadopago.com.br/developers/pt/reference/subscriptions/_preapproval_id/put
 - Zod, `z.url` com `protocol` e `hostname`: https://zod.dev/api#urls

@@ -304,6 +304,35 @@ describe('assinatura e cobrança no Postgres com o Mercado Pago falso', () => {
     ).toEqual([{ email_do_pagador: null, resolvida: true }]);
   });
 
+  it('e-mail errado não trava: a nova tentativa cancela a anterior no Mercado Pago e grava a nova', async () => {
+    const { id, mpId } = await restauranteAssinado();
+
+    const resultado = await escolherPlanoEAssinar(
+      dependenciasDaApi(),
+      { restauranteId: id, papel: 'dono' },
+      { codigoDoPlano: 'basico', emailDoPagador: 'certo@exemplo.com.br', chaveDeIdempotencia: randomUUID() },
+    );
+
+    expect(resultado.ok).toBe(true);
+    expect(falso.assinaturas.get(mpId)?.status).toBe('cancelled');
+    const linhas = await consultarComoAdmin<{ mp_assinatura_id: string; situacao: string }>(
+      'SELECT mp_assinatura_id, situacao FROM assinaturas WHERE restaurante_id = $1 ORDER BY criado_em',
+      [id],
+    );
+    expect(linhas.map((linha) => linha.situacao)).toEqual(['cancelada', 'pendente']);
+    expect(await criarRepositorioDeAssinaturas(api).idsNoProvedor(id, 5)).toEqual(
+      linhas.map((linha) => linha.mp_assinatura_id),
+    );
+  });
+
+  it('idsNoProvedor só enxerga as assinaturas do restaurante do contexto', async () => {
+    const um = await restauranteAssinado();
+    const outro = await restauranteAssinado();
+
+    expect(await criarRepositorioDeAssinaturas(api).idsNoProvedor(um.id, 5)).toEqual([um.mpId]);
+    expect(await criarRepositorioDeAssinaturas(api).idsNoProvedor(outro.id, 5)).toEqual([outro.mpId]);
+  });
+
   it('com o Básico autorizado, criar mesa acima de 10 é recusado', async () => {
     const { id, mpId } = await restauranteAssinado();
     await falso.autorizar(mpId);

@@ -110,7 +110,7 @@ function registrarSessao(painel: FastifyInstance, dependencias: DependenciasDeId
     { preHandler: exigirSessao(dependencias, 'painel', ['completa']) },
     async (requisicao): Promise<RespostaSessaoDoPainel> => {
       const sessao = sessaoDa(requisicao);
-      const email = await obterEmailDeAcesso(dependencias, sessao.titularId);
+      const email = await obterEmailDeAcesso(dependencias, sessao.hashId);
       if (sessao.restauranteId === null || sessao.papel === null) {
         return { restaurante: null, email };
       }
