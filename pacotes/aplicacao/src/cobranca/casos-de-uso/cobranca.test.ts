@@ -513,6 +513,61 @@ describe('a reconsulta confere o conteúdo, não só o status', () => {
   });
 });
 
+describe('pagamento de uma assinatura que nós cancelamos', () => {
+  async function pagaDepoisDeCancelada() {
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, pedido);
+    await escolherPlanoEAssinar(dependenciasDaAssinatura(), dono, { ...pedido, codigoDoPlano: 'pro' });
+    gateway.autorizar('preapproval-1');
+    cobrancaPaga();
+    return avisoDeCobranca('r-cancelada', 'cobranca-1');
+  }
+
+  it('pelo aviso: registra como pago após cancelamento, alerta na hora e não ativa', async () => {
+    const eventoId = await pagaDepoisDeCancelada();
+
+    const desfecho = await processarEventoPagamento(dependenciasDoProcessamento(), eventoId);
+
+    expect(desfecho).toBe('pago-apos-cancelamento');
+    expect(assinaturas.pagosAposCancelamento).toMatchObject([
+      { mpAssinaturaId: 'preapproval-1', mpCobrancaId: 'cobranca-1', valorCentavos: 9900 },
+    ]);
+    expect(assinaturas.linha().restaurante.situacaoAtual).toBe('teste');
+    expect(assinaturas.linha().restaurante.pagoAte).toBeNull();
+    const alerta = relator.reportados.find(
+      (erro) => erro instanceof ErroAplicacao && erro.codigo === CODIGOS.PAGAMENTO_PAGO_APOS_CANCELAMENTO,
+    );
+    expect(alerta).toMatchObject({
+      contexto: {
+        dados: { restauranteId: RESTAURANTE, mpAssinaturaId: 'preapproval-1', mpCobrancaId: 'cobranca-1' },
+      },
+    });
+    expect(JSON.stringify(alerta)).not.toContain('@');
+  });
+
+  it('o mesmo pagamento de novo não registra nem alerta outra vez', async () => {
+    const eventoId = await pagaDepoisDeCancelada();
+    await processarEventoPagamento(dependenciasDoProcessamento(), eventoId);
+    const repetido = await avisoDeCobranca('r-cancelada-2', 'cobranca-1');
+
+    expect(await processarEventoPagamento(dependenciasDoProcessamento(), repetido)).toBe('sem-mudanca');
+    expect(assinaturas.pagosAposCancelamento).toHaveLength(1);
+    expect(
+      relator.reportados.filter(
+        (erro) => erro instanceof ErroAplicacao && erro.codigo === CODIGOS.PAGAMENTO_PAGO_APOS_CANCELAMENTO,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('pela conciliação, sem aviso nenhum: também registra e alerta', async () => {
+    await pagaDepoisDeCancelada();
+
+    await conciliarAssinatura(dependenciasDoProcessamento(), RESTAURANTE);
+
+    expect(assinaturas.pagosAposCancelamento.map((item) => item.mpCobrancaId)).toEqual(['cobranca-1']);
+    expect(assinaturas.linha().restaurante.pagoAte).toBeNull();
+  });
+});
+
 describe('ProcessarEventoPagamento', () => {
   it('assinatura autorizada no Mercado Pago muda a assinatura, mas não dá acesso pago sem cobrança paga', async () => {
     await assinarEAutorizar();

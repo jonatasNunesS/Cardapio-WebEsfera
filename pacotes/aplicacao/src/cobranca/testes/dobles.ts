@@ -20,6 +20,7 @@ import type {
   EstadoTravado,
   MudancaDaCobranca,
   NovaAssinatura,
+  PagoAposCancelamento,
   PlanoOferecido,
   RepositorioDeAssinaturas,
 } from '../portas/repositorio-de-assinaturas.ts';
@@ -205,6 +206,7 @@ export class AssinaturasEmMemoria implements RepositorioDeAssinaturas {
       restaurante: { ...linha.restaurante, pagoAte },
       assinatura,
       cobrancas: [...linha.cobrancas.values()],
+      pagosAposCancelamento: this.pagosAposCancelamento.map((item) => item.mpCobrancaId),
     });
     if (mudanca === null) {
       return Promise.resolve('sem-mudanca');
@@ -213,8 +215,11 @@ export class AssinaturasEmMemoria implements RepositorioDeAssinaturas {
     return Promise.resolve('aplicada');
   }
 
+  readonly pagosAposCancelamento: PagoAposCancelamento[] = [];
+
   private aplicar(linha: Linha, assinatura: AssinaturaGuardada | null, mudanca: MudancaDaCobranca) {
     this.alteracoes += 1;
+    this.pagosAposCancelamento.push(...(mudanca.pagosAposCancelamento ?? []));
     if (assinatura !== null && mudanca.assinatura !== null) {
       const alterada = { ...assinatura, ...mudanca.assinatura };
       linha.assinaturas = linha.assinaturas.map((a) => (a.id === assinatura.id ? alterada : a));

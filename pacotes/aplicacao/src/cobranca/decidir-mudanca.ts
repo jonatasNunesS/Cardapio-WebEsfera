@@ -100,8 +100,42 @@ function montarMudanca(
   };
 }
 
+// Pagamento de assinatura que cancelamos não ativa nada: fica para o admin decidir. docs/adr/0014-assinaturas-e-cobranca.md
+function decidirSobreCancelada(
+  consulta: ConsultaConfirmada,
+  estado: EstadoTravado,
+): MudancaDaCobranca | null {
+  const jaPagas = new Set(
+    estado.cobrancas.filter((item) => item.situacao === 'paga').map((item) => item.mpCobrancaId),
+  );
+  const novos = consulta.cobrancas
+    .filter(
+      (item) =>
+        item.situacao === 'paga' && !jaPagas.has(item.id) && !estado.pagosAposCancelamento.includes(item.id),
+    )
+    .map((item) => ({
+      mpAssinaturaId: consulta.assinatura.id,
+      mpCobrancaId: item.id,
+      mpPagamentoId: item.pagamentoId,
+      valorCentavos: item.valorCentavos,
+      venceEm: item.venceEm,
+    }));
+  return novos.length === 0
+    ? null
+    : {
+        assinatura: null,
+        cobrancas: [],
+        situacaoDoRestaurante: null,
+        eventos: [],
+        pagosAposCancelamento: novos,
+      };
+}
+
 export function decidirPelaConsulta(consulta: ConsultaConfirmada, agora: Date) {
   return (estado: EstadoTravado): MudancaDaCobranca | null => {
+    if (estado.assinatura?.situacao === 'cancelada') {
+      return decidirSobreCancelada(consulta, estado);
+    }
     const { todas, alteradas } = mesclarCobrancas(estado.cobrancas, consulta.cobrancas, agora);
     const nova: DadosDaAssinatura = {
       situacao: consulta.assinatura.situacao,

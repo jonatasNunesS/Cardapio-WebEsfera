@@ -325,6 +325,44 @@ describe('assinatura e cobrança no Postgres com o Mercado Pago falso', () => {
     );
   });
 
+  it('pagamento de assinatura que cancelamos: registra, alerta sem dado pessoal e não ativa', async () => {
+    const { id, mpId } = await restauranteAssinado();
+    await escolherPlanoEAssinar(
+      dependenciasDaApi(),
+      { restauranteId: id, papel: 'dono' },
+      { codigoDoPlano: 'basico', emailDoPagador: 'certo@exemplo.com.br', chaveDeIdempotencia: randomUUID() },
+    );
+    await falso.autorizar(mpId);
+    const cobranca = await falso.cobrar(mpId, 'approved');
+    const deps = dependenciasDoWorker();
+
+    const primeiro = await processarEventoPagamento(
+      deps,
+      await aviso(TOPICOS_DE_PAGAMENTO.cobranca, cobranca),
+    );
+    const segundo = await processarEventoPagamento(
+      deps,
+      await aviso(TOPICOS_DE_PAGAMENTO.cobranca, cobranca),
+    );
+
+    expect([primeiro, segundo]).toEqual(['pago-apos-cancelamento', 'sem-mudanca']);
+    expect(await situacao(id)).not.toBe('ativo');
+    expect(
+      await consultarComoAdmin(
+        'SELECT mp_cobranca_id FROM pagos_apos_cancelamento WHERE restaurante_id = $1',
+        [id],
+      ),
+    ).toEqual([{ mp_cobranca_id: cobranca }]);
+    expect(
+      await consultarComoAdmin(
+        'SELECT situacao FROM assinaturas WHERE restaurante_id = $1 AND mp_assinatura_id = $2',
+        [id, mpId],
+      ),
+    ).toEqual([{ situacao: 'cancelada' }]);
+    expect(deps.relator.reportados).toHaveLength(1);
+    expect(JSON.stringify(deps.relator.reportados)).not.toMatch(/@/);
+  });
+
   it('idsNoProvedor só enxerga as assinaturas do restaurante do contexto', async () => {
     const um = await restauranteAssinado();
     const outro = await restauranteAssinado();

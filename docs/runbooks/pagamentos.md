@@ -79,6 +79,24 @@ guardada como atual (`SELECT mp_assinatura_id FROM assinaturas WHERE
 restaurante_id = '...' AND situacao <> 'cancelada'`) e estorne o que foi
 cobrado nela pelo painel do Mercado Pago.
 
+## Pago após cancelamento
+
+O alerta `PAGAMENTO_PAGO_APOS_CANCELAMENTO` quer dizer que o Mercado Pago
+aprovou uma cobrança de uma assinatura que nós já tínhamos cancelado. Nada foi
+ativado: a cobrança fica em `pagos_apos_cancelamento` e aparece na tela do
+restaurante no admin, seção Cobrança, com o ID da cobrança no Mercado Pago.
+
+1. Confira a cobrança e a assinatura na API (seção "Conferir uma assinatura
+   na API").
+2. Veja se o restaurante tem outra assinatura viva e paga no mesmo período.
+3. Se tem, o dono pagou duas vezes: estorne a cobrança pelo painel do
+   Mercado Pago.
+4. Se não tem e o dono quer continuar, peça que assine de novo pelo painel e
+   estorne esta cobrança; não reative a assinatura cancelada à mão.
+
+A linha continua na tela depois da decisão; registre o que foi feito no
+atendimento.
+
 ## Sandbox, antes do piloto
 
 O M10 foi feito contra o Mercado Pago falso. Com as credenciais de teste,

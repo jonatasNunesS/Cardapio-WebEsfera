@@ -156,6 +156,14 @@ async function aplicar(transacao: Transacao, estado: EstadoTravado, mudanca: Mud
   for (const cobranca of mudanca.cobrancas) {
     await gravarCobranca(transacao, assinatura.id, cobranca);
   }
+  for (const pago of mudanca.pagosAposCancelamento ?? []) {
+    await transacao.execute(sql`
+      INSERT INTO pagos_apos_cancelamento (restaurante_id, assinatura_id, mp_cobranca_id, mp_pagamento_id,
+        valor_centavos, vence_em)
+      VALUES (app.restaurante_atual(), ${assinatura.id}, ${pago.mpCobrancaId}, ${pago.mpPagamentoId},
+        ${pago.valorCentavos}, ${pago.venceEm.toISOString()}::timestamptz)
+      ON CONFLICT (mp_cobranca_id) DO NOTHING`);
+  }
   await alterarRestaurante(transacao, mudanca);
 }
 
@@ -187,6 +195,11 @@ async function alterar(
     restaurante,
     assinatura,
     cobrancas: await cobrancasDa(transacao, assinatura?.id ?? null),
+    pagosAposCancelamento: (
+      await transacao.execute<{ mp_cobranca_id: string }>(
+        sql`SELECT mp_cobranca_id FROM pagos_apos_cancelamento WHERE assinatura_id = ${assinatura?.id ?? null}`,
+      )
+    ).rows.map((linha) => linha.mp_cobranca_id),
   };
   const mudanca = decidir(estado);
   if (mudanca === null) {

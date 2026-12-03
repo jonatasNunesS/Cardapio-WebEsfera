@@ -63,7 +63,7 @@ async function criarNoContexto(
   agora: Date,
 ) {
   const { rows } = await transacao.execute<{ desfecho: string; usuario_id: string | null }>(sql`
-    SELECT * FROM app.admin_criar_restaurante(${acesso.administradorId}, ${novo.nome}, ${novo.slug},
+    SELECT * FROM app.admin_criar_restaurante(${acesso.hashSessao}, ${novo.nome}, ${novo.slug},
       ${iso(novo.testeTerminaEm)}::timestamptz, ${novo.dono.nome}, ${novo.dono.email}, ${novo.dono.hashSenhaInutil})`);
   const [linha] = rows;
   if (linha?.desfecho !== 'criado' || linha.usuario_id === null) {
@@ -97,6 +97,14 @@ async function lerFinanceiro(transacao: Transacao): Promise<FinanceiroDoRestaura
     vence_em: string;
     paga_em: string | null;
   }>(sql`SELECT situacao, valor_centavos, vence_em, paga_em FROM cobrancas ORDER BY vence_em DESC LIMIT 24`);
+  const pagos = await transacao.execute<{
+    mp_cobranca_id: string;
+    valor_centavos: number;
+    vence_em: string;
+    detectado_em: string;
+  }>(sql`
+    SELECT mp_cobranca_id, valor_centavos, vence_em, detectado_em
+    FROM pagos_apos_cancelamento ORDER BY detectado_em DESC LIMIT 24`);
   const [viva] = assinatura.rows;
   const data = (valor: string | null) => (valor === null ? null : new Date(valor));
   return {
@@ -116,6 +124,12 @@ async function lerFinanceiro(transacao: Transacao): Promise<FinanceiroDoRestaura
       venceEm: new Date(linha.vence_em),
       pagaEm: data(linha.paga_em),
     })),
+    pagosAposCancelamento: pagos.rows.map((linha) => ({
+      mpCobrancaId: linha.mp_cobranca_id,
+      valorCentavos: linha.valor_centavos,
+      venceEm: new Date(linha.vence_em),
+      detectadoEm: new Date(linha.detectado_em),
+    })),
   };
 }
 
@@ -124,7 +138,7 @@ export function criarRepositorioDaPlataforma(banco: AcessoAoBanco): RepositorioD
     listar: (acesso) =>
       banco.semRestaurante('adminListarRestaurantes', async (transacao) => {
         const { rows } = await transacao.execute<LinhaDoRestaurante>(
-          sql`SELECT * FROM app.admin_listar_restaurantes(${acesso.administradorId})`,
+          sql`SELECT * FROM app.admin_listar_restaurantes(${acesso.hashSessao})`,
         );
         return rows.map((linha) => ({
           nome: linha.nome,
@@ -138,7 +152,7 @@ export function criarRepositorioDaPlataforma(banco: AcessoAoBanco): RepositorioD
     resolver: (acesso, slug) =>
       banco.semRestaurante('adminResolverRestaurante', async (transacao) => {
         const { rows } = await transacao.execute<{ id: string | null }>(
-          sql`SELECT app.admin_resolver_restaurante(${acesso.administradorId}, ${slug}) AS id`,
+          sql`SELECT app.admin_resolver_restaurante(${acesso.hashSessao}, ${slug}) AS id`,
         );
         return rows[0]?.id ?? null;
       }),
@@ -151,7 +165,7 @@ export function criarRepositorioDaPlataforma(banco: AcessoAoBanco): RepositorioD
     gerarConvite: (acesso, restauranteId, convite, agora) =>
       banco.comRestaurante(restauranteId, async (transacao) => {
         const contato = await transacao.execute<{ nome: string; email: string }>(
-          sql`SELECT nome, email FROM app.admin_dono_do_restaurante(${acesso.administradorId})`,
+          sql`SELECT nome, email FROM app.admin_dono_do_restaurante(${acesso.hashSessao})`,
         );
         const vinculo = await transacao.execute<{ usuario_id: string }>(
           sql`SELECT usuario_id FROM vinculos WHERE papel = 'dono' ORDER BY criado_em LIMIT 1`,
@@ -203,7 +217,7 @@ export function criarRepositorioDaPlataforma(banco: AcessoAoBanco): RepositorioD
     indicadores: (acesso, agora) =>
       banco.semRestaurante('adminIndicadores', async (transacao) => {
         const { rows } = await transacao.execute<{ chave: string; total: number }>(
-          sql`SELECT * FROM app.admin_indicadores(${acesso.administradorId}, ${iso(agora)}::timestamptz)`,
+          sql`SELECT * FROM app.admin_indicadores(${acesso.hashSessao}, ${iso(agora)}::timestamptz)`,
         );
         const porSituacao: Record<string, number> = {};
         for (const linha of rows.filter((item) => item.chave.startsWith('situacao:'))) {

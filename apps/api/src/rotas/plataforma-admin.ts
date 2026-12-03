@@ -32,6 +32,7 @@ import { exigirSessao, protegerCsrf, sessaoDa } from '../identidade/sessao.ts';
 
 const acessoDoAdmin = (requisicao: FastifyRequest): AcessoDoAdmin => ({
   administradorId: sessaoDa(requisicao).titularId,
+  hashSessao: sessaoDa(requisicao).hashId,
 });
 const slugDa = (requisicao: FastifyRequest) => esquemaSlugDoAdmin.parse(requisicao.params).slug;
 const data = (valor: Date | null) => (valor === null ? null : valor.toISOString());
@@ -64,6 +65,11 @@ function paraFinanceiro(financeiro: FinanceiroDoRestaurante): RespostaFinanceiro
       ...cobranca,
       venceEm: cobranca.venceEm.toISOString(),
       pagaEm: data(cobranca.pagaEm),
+    })),
+    pagosAposCancelamento: financeiro.pagosAposCancelamento.map((pago) => ({
+      ...pago,
+      venceEm: pago.venceEm.toISOString(),
+      detectadoEm: pago.detectadoEm.toISOString(),
     })),
   };
 }

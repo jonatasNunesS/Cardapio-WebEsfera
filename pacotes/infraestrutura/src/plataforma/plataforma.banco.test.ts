@@ -18,14 +18,19 @@ import { criarRepositorioDeAtendimento } from '../banco/atendimento/repositorio-
 import type { AcessoAoBanco } from '../banco/banco.ts';
 import { criarRepositorioDePedidos } from '../banco/pedidos/repositorio-de-pedidos.ts';
 import { criarRepositorioDaPlataforma } from '../banco/plataforma/repositorio-da-plataforma.ts';
-import { abrirBanco, consultarComoAdmin, sufixoUnico } from '../banco/testes/apoio.ts';
+import {
+  abrirBanco,
+  consultarComoAdmin,
+  criarSessaoDeAdminDeTeste,
+  sufixoUnico,
+} from '../banco/testes/apoio.ts';
 import { geradorDeSegredos } from '../identidade/segredos-cripto.ts';
 import { criarEnviadorDeEmailDeTeste } from '../identidade/email.ts';
 
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$ZmFicmljYQ$ZmFicmljYQ';
 let banco: AcessoAoBanco;
 let dependencias: DependenciasDaPlataforma;
-let admin = { administradorId: '' };
+let admin = { administradorId: '', hashSessao: '' };
 const caixa = criarEnviadorDeEmailDeTeste();
 const ultimoToken = () =>
   decodeURIComponent(/#token=(\S+)/.exec(caixa.enviados.at(-1)?.texto ?? '')?.[1] ?? '');
@@ -36,7 +41,8 @@ async function novoAdmin(comSegundoFator: boolean) {
      VALUES ('Ops', $1, $2, 'suporte', $3) RETURNING id`,
     [`ops-${sufixoUnico()}@webesfera.com.br`, HASH, comSegundoFator ? 'cifrado' : null],
   );
-  return { administradorId: linha?.id ?? '' };
+  const administradorId = linha?.id ?? '';
+  return { administradorId, hashSessao: await criarSessaoDeAdminDeTeste(administradorId) };
 }
 
 beforeAll(async () => {
@@ -225,10 +231,34 @@ describe('admin mínimo no Postgres', () => {
     const financeiro = await verFinanceiro(dependencias, admin, criado.slug);
     expect(financeiro).toEqual({
       ok: true,
-      valor: { situacaoDoRestaurante: 'teste', assinatura: null, cobrancas: [] },
+      valor: { situacaoDoRestaurante: 'teste', assinatura: null, cobrancas: [], pagosAposCancelamento: [] },
     });
     const indicadores = await obterIndicadores(dependencias, admin);
     expect(indicadores.porSituacao.teste).toBeGreaterThanOrEqual(1);
     expect(typeof indicadores.pedidosUltimas24h).toBe('number');
+  });
+
+  it('o financeiro mostra o pagamento recebido depois do cancelamento', async () => {
+    const criado = await criar();
+    const [restaurante] = await consultarComoAdmin<{ id: string }>(
+      'SELECT id FROM restaurantes WHERE slug = $1',
+      [criado.slug],
+    );
+    const mpCobrancaId = `cobranca-${sufixoUnico()}`;
+    await consultarComoAdmin(
+      `WITH a AS (
+         INSERT INTO assinaturas (restaurante_id, plano_id, mp_assinatura_id, situacao, init_point)
+         SELECT $1, id, $2, 'cancelada', 'https://www.mercadopago.com.br/x' FROM planos LIMIT 1 RETURNING id)
+       INSERT INTO pagos_apos_cancelamento
+         (restaurante_id, assinatura_id, mp_cobranca_id, mp_pagamento_id, valor_centavos, vence_em)
+       SELECT $1, id, $3, 'pagamento-1', 4990, now() FROM a`,
+      [restaurante?.id, `mp-${sufixoUnico()}`, mpCobrancaId],
+    );
+
+    const financeiro = await verFinanceiro(dependencias, admin, criado.slug);
+
+    expect(financeiro.ok && financeiro.valor.pagosAposCancelamento).toEqual([
+      expect.objectContaining({ mpCobrancaId, valorCentavos: 4990 }),
+    ]);
   });
 });

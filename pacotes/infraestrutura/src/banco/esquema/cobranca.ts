@@ -41,6 +41,21 @@ export const cobrancas = pgTable(
   (tabela) => [primaryKey({ columns: [tabela.restauranteId, tabela.id] })],
 );
 
+export const pagosAposCancelamento = pgTable(
+  'pagos_apos_cancelamento',
+  {
+    restauranteId: restauranteId(),
+    id: idUuidV7(),
+    assinaturaId: uuid('assinatura_id').notNull(),
+    mpCobrancaId: text('mp_cobranca_id').notNull().unique(),
+    mpPagamentoId: text('mp_pagamento_id'),
+    valorCentavos: integer('valor_centavos').notNull(),
+    venceEm: momento('vence_em').notNull(),
+    detectadoEm: momento('detectado_em').notNull().defaultNow(),
+  },
+  (tabela) => [primaryKey({ columns: [tabela.restauranteId, tabela.id] })],
+);
+
 export const eventosPagamento = pgTable('eventos_pagamento', {
   id: uuid('id')
     .primaryKey()

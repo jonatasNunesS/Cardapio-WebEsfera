@@ -47,10 +47,19 @@ export interface CriacaoEmAberto {
   readonly criadaEm: Date;
 }
 
+export interface PagoAposCancelamento {
+  readonly mpAssinaturaId: string;
+  readonly mpCobrancaId: string;
+  readonly mpPagamentoId: string | null;
+  readonly valorCentavos: number;
+  readonly venceEm: Date;
+}
+
 export interface EstadoTravado {
   readonly restaurante: EstadoDaCobranca;
   readonly assinatura: AssinaturaGuardada | null;
   readonly cobrancas: readonly CobrancaGuardada[];
+  readonly pagosAposCancelamento: readonly string[];
 }
 
 export type EventoDeCobranca =
@@ -76,6 +85,7 @@ export interface MudancaDaCobranca {
   readonly cobrancas: readonly CobrancaGuardada[];
   readonly situacaoDoRestaurante: SituacaoDoRestaurante | null;
   readonly eventos: readonly EventoDeCobranca[];
+  readonly pagosAposCancelamento?: readonly PagoAposCancelamento[];
 }
 
 export type DesfechoDaAlteracao = 'aplicada' | 'sem-mudanca' | 'assinatura-desconhecida';

@@ -62,6 +62,12 @@ export interface RespostaFinanceiroDoRestaurante {
     readonly venceEm: string;
     readonly pagaEm: string | null;
   }[];
+  readonly pagosAposCancelamento: readonly {
+    readonly mpCobrancaId: string;
+    readonly valorCentavos: number;
+    readonly venceEm: string;
+    readonly detectadoEm: string;
+  }[];
 }
 
 export interface RespostaVisaoGeral {

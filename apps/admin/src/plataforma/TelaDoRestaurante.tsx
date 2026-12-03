@@ -31,7 +31,7 @@ function Financeiro({ slug }: { readonly slug: string }) {
   if (!consulta.data.ok) {
     return <Aviso tipo="erro">{consulta.data.problema.detail}</Aviso>;
   }
-  const { assinatura, cobrancas } = consulta.data.dados;
+  const { assinatura, cobrancas, pagosAposCancelamento } = consulta.data.dados;
   return (
     <section aria-labelledby="titulo-cobranca" className={estilos.secao}>
       <h2 id="titulo-cobranca">Cobrança (somente leitura)</h2>
@@ -57,7 +57,41 @@ function Financeiro({ slug }: { readonly slug: string }) {
           { chave: 'paga', titulo: 'Paga em', celula: (cobranca) => dia(cobranca.pagaEm) },
         ]}
       />
+      <PagosAposCancelamento pagos={pagosAposCancelamento} />
     </section>
+  );
+}
+
+type PagoNaApi = RespostaFinanceiroDoRestaurante['pagosAposCancelamento'][number];
+
+function PagosAposCancelamento({ pagos }: { readonly pagos: readonly PagoNaApi[] }) {
+  if (pagos.length === 0) {
+    return null;
+  }
+  return (
+    <>
+      <Aviso tipo="erro">
+        Pagamento recebido depois que cancelamos a assinatura. Nada foi ativado: decida no Mercado Pago entre
+        estornar ou reativar, conforme o runbook de pagamentos.
+      </Aviso>
+      <Tabela
+        legenda="Pagos após cancelamento"
+        linhas={pagos}
+        chaveDaLinha={(pago) => pago.mpCobrancaId}
+        mensagemVazia=""
+        colunas={[
+          { chave: 'cobranca', titulo: 'Cobrança no Mercado Pago', celula: (pago) => pago.mpCobrancaId },
+          { chave: 'vence', titulo: 'Vencimento', celula: (pago) => dia(pago.venceEm) },
+          {
+            chave: 'valor',
+            titulo: 'Valor',
+            numerica: true,
+            celula: (pago) => formatarReais(pago.valorCentavos),
+          },
+          { chave: 'detectado', titulo: 'Detectado em', celula: (pago) => dia(pago.detectadoEm) },
+        ]}
+      />
+    </>
   );
 }
 
