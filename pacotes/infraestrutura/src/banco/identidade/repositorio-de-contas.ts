@@ -36,6 +36,13 @@ export function criarRepositorioDeContas(banco: AcessoAoBanco): RepositorioDeCon
         );
         return resultado.rows.map((linha) => ({ restauranteId: linha.restaurante_id, papel: linha.papel }));
       }),
+    emailDoUsuario: (usuarioId) =>
+      banco.semRestaurante('ConsultarSessao', async (transacao) => {
+        const { rows } = await transacao.execute<{ email: string | null }>(
+          sql`SELECT app.email_do_usuario(${usuarioId}) AS email`,
+        );
+        return rows[0]?.email ?? null;
+      }),
     criarTokenDeRedefinicao: (pedido) =>
       banco.semRestaurante('RedefinirSenha', async (transacao) => {
         const resultado = await transacao.execute<{ existe: boolean }>(

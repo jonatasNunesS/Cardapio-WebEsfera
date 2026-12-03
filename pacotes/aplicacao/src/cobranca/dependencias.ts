@@ -17,6 +17,7 @@ export interface DependenciasDaAssinatura {
   readonly gateway: GatewayPagamento;
   readonly relogio: Relogio;
   readonly urlDeRetorno: string;
+  readonly contaRecebedora: string;
 }
 
 export interface DependenciasDoAviso {
@@ -33,6 +34,7 @@ export interface DependenciasDoProcessamentoDePagamento {
   readonly eventos: EventosDePagamento;
   readonly relator: RelatorDeErros;
   readonly relogio: Relogio;
+  readonly contaRecebedora: string;
 }
 
 export interface DependenciasDasRotinasDeCobranca {

@@ -5,22 +5,67 @@ Como a cobrança funciona e o que fazer quando algo foge do normal. Decisões em
 
 ## Segredos
 
-| Variável            | Onde        | O que é                                                                                |
-| ------------------- | ----------- | -------------------------------------------------------------------------------------- |
-| `MP_ACCESS_TOKEN`   | API, worker | Access token da aplicação no Mercado Pago (credencial de teste no sandbox).            |
-| `MP_WEBHOOK_SECRET` | API         | Assinatura secreta das notificações, gerada no painel do Mercado Pago.                 |
-| `URL_MERCADO_PAGO`  | API, worker | Vazio em produção (`https://api.mercadopago.com`). Outro valor só com `APP_ENV=local`. |
+| Variável                     | Onde        | O que é                                                                                              |
+| ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
+| `MP_ACCESS_TOKEN`            | API, worker | Access token da aplicação no Mercado Pago (credencial de teste no sandbox).                          |
+| `MP_WEBHOOK_SECRET`          | API         | Assinatura secreta das notificações, gerada no painel do Mercado Pago.                               |
+| `MP_WEBHOOK_SECRET_ANTERIOR` | API         | Só durante a troca do segredo: o segredo antigo, aceito junto com o novo.                            |
+| `MP_ID_DA_CONTA`             | API, worker | User ID da conta que recebe. A reconsulta exige `collector_id` igual. A conta de teste tem outro ID. |
+| `MP_TOLERANCIA_DO_AVISO_MIN` | API         | Tolerância do `ts` do aviso, em minutos (padrão 10).                                                 |
+| `URL_MERCADO_PAGO`           | API, worker | Vazio em produção (`https://api.mercadopago.com`). Outro valor só com `APP_ENV=local`.               |
 
 - Um par de credenciais por ambiente: teste em preview e homologação,
   produção só em produção. Nunca no repositório, no `.env.exemplo` com valor
   real, em issue ou em log.
-- Trocar o `MP_WEBHOOK_SECRET`: gere a nova assinatura no painel do Mercado
-  Pago e atualize a API em seguida. Entre um passo e outro, os avisos chegam
-  com a assinatura velha, recebem 401 e o Mercado Pago tenta de novo; o que
-  se perder a conciliação diária recupera.
+- Trocar o `MP_WEBHOOK_SECRET` (a documentação recomenda renovar de tempos em
+  tempos), sem perder aviso:
+  1. Copie o segredo atual para `MP_WEBHOOK_SECRET_ANTERIOR` e publique a API.
+     Nada muda ainda.
+  2. No painel do Mercado Pago, em Webhooks, clique em **Renovar** e copie o
+     segredo novo.
+  3. Ponha o novo em `MP_WEBHOOK_SECRET` (o antigo continua em
+     `MP_WEBHOOK_SECRET_ANTERIOR`) e publique a API. A partir daqui, os dois
+     valem.
+  4. Entre o passo 2 e o 3, um aviso assinado com o novo recebe 401 e o
+     Mercado Pago tenta de novo em 15 min. O que ainda se perder, a
+     conciliação diária recupera.
+  5. Um dia depois, apague `MP_WEBHOOK_SECRET_ANTERIOR` e publique de novo.
 - Trocar o `MP_ACCESS_TOKEN`: atualize API e worker juntos. Durante a troca,
   reconsultas falham e a fila `pagamentos` tenta de novo (8 vezes, com espera
   exponencial).
+
+## Bloqueia o piloto: confirmar no sandbox
+
+A documentação de assinaturas se contradiz sobre como o aviso de assinatura é
+configurado (ver ADR 0014, seção Auditoria). Antes do piloto, confirmar no
+sandbox, com usuários de teste:
+
+- [ ] o aviso de assinatura (`subscription_preapproval` e
+      `subscription_authorized_payment`) chega na URL de "Suas integrações";
+- [ ] ele vem com `x-signature` válido para o nosso segredo;
+- [ ] o formato do `ts` (segundos ou milissegundos) e se as novas tentativas
+      trazem `ts` novo;
+- [ ] um `payer_email` diferente da conta de quem paga é recusado, e com qual
+      mensagem;
+- [ ] o `collector_id` da assinatura é o `MP_ID_DA_CONTA` configurado.
+
+Se o aviso de assinatura não chegar, o piloto ainda funciona: a conciliação
+diária ativa a assinatura paga em até 24 h. Mas o dono espera até um dia
+depois de pagar, e isso precisa ser dito a ele.
+
+## Reconsulta suspeita
+
+O alerta `PAGAMENTO_PROCESSAR_CONSULTA_SUSPEITA` quer dizer que o Mercado
+Pago devolveu uma assinatura ou cobrança que não bate com o que guardamos:
+outra conta recebedora, outra moeda, outro valor ou outro restaurante. Nada
+foi aplicado. Para ver o motivo:
+
+```sql
+SELECT id, topico, recurso_id, suspeita, recebido_em FROM eventos_pagamento
+ WHERE suspeita IS NOT NULL ORDER BY recebido_em DESC LIMIT 20;
+```
+
+Confira o recurso na API (seção abaixo) antes de qualquer ação manual.
 
 ## Sandbox, antes do piloto
 

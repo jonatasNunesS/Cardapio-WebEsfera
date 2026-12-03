@@ -20,7 +20,17 @@ export interface AmbienteDaCobranca {
   readonly URL_PAINEL: string;
   readonly URL_MERCADO_PAGO: string;
   readonly MP_ACCESS_TOKEN: string;
+  readonly MP_ID_DA_CONTA: string;
   readonly MP_WEBHOOK_SECRET: string;
+  readonly MP_WEBHOOK_SECRET_ANTERIOR?: string | undefined;
+  readonly MP_TOLERANCIA_DO_AVISO_MIN: number;
+}
+
+// Durante a troca do segredo, o antigo continua valendo até ser retirado: docs/runbooks/pagamentos.md
+export function segredosDoAviso(ambiente: AmbienteDaCobranca): readonly string[] {
+  return ambiente.MP_WEBHOOK_SECRET_ANTERIOR === undefined
+    ? [ambiente.MP_WEBHOOK_SECRET]
+    : [ambiente.MP_WEBHOOK_SECRET, ambiente.MP_WEBHOOK_SECRET_ANTERIOR];
 }
 
 export interface CobrancaComposta {
@@ -41,6 +51,7 @@ export function dependenciasDaAssinatura(
     }),
     relogio: { agora: () => new Date() },
     urlDeRetorno: new URL('/plano', ambiente.URL_PAINEL).toString(),
+    contaRecebedora: ambiente.MP_ID_DA_CONTA,
   };
 }
 
@@ -59,7 +70,10 @@ export function comporCobranca(
     opcoes: {
       assinatura: dependenciasDaAssinatura(ambiente, banco),
       aviso: {
-        verificador: criarVerificadorDeAvisos(ambiente.MP_WEBHOOK_SECRET),
+        verificador: criarVerificadorDeAvisos({
+          segredos: segredosDoAviso(ambiente),
+          toleranciaMs: ambiente.MP_TOLERANCIA_DO_AVISO_MIN * 60_000,
+        }),
         avisos: criarRegistroDeAvisos(banco),
         processamento: criarChamadaDoProcessamento(filas, relator),
         tentativas: criarContadorDeTentativas(redis, 'aviso_pagamento_invalido'),

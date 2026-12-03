@@ -93,6 +93,7 @@ export interface RestauranteDaSessao {
 
 export interface RespostaSessaoDoPainel {
   readonly restaurante: RestauranteDaSessao | null;
+  readonly email: string | null;
 }
 
 export interface RespostaRestauranteCriado {

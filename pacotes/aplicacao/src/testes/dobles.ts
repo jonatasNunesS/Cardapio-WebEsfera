@@ -137,6 +137,10 @@ export class ContasEmMemoria implements RepositorioDeContas {
     return Promise.resolve(usuario ? { usuarioId: usuario.id, hashSenha: usuario.hashSenha } : null);
   }
 
+  emailDoUsuario(usuarioId: string): Promise<string | null> {
+    return Promise.resolve(this.usuarios.find((usuario) => usuario.id === usuarioId)?.email ?? null);
+  }
+
   listarVinculos(usuarioId: string): Promise<readonly Vinculo[]> {
     return Promise.resolve(this.vinculos.filter((vinculo) => vinculo.usuarioId === usuarioId));
   }

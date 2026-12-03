@@ -26,6 +26,7 @@ describe('worker', () => {
           BUCKET_PUBLICO: 'midia-publica',
           URL_PUBLICA_MIDIA: 'http://midia-publica.web.localhost:3902',
           MP_ACCESS_TOKEN: 'TEST-token',
+          MP_ID_DA_CONTA: '100200300',
         },
         stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
       });

@@ -40,6 +40,13 @@ export interface NovaAssinatura {
   readonly proximaCobrancaEm: Date | null;
 }
 
+export interface CriacaoEmAberto {
+  readonly id: string;
+  readonly planoId: string;
+  readonly emailDoPagador: string;
+  readonly criadaEm: Date;
+}
+
 export interface EstadoTravado {
   readonly restaurante: EstadoDaCobranca;
   readonly assinatura: AssinaturaGuardada | null;
@@ -83,7 +90,14 @@ export interface RepositorioDeAssinaturas {
   assinaturaAtual(restauranteId: string): Promise<AssinaturaGuardada | null>;
   historico(restauranteId: string): Promise<readonly CobrancaGuardada[]>;
   estadoDaCobranca(restauranteId: string): Promise<EstadoDaCobranca>;
-  guardarNova(restauranteId: string, nova: NovaAssinatura): Promise<AssinaturaGuardada>;
+  iniciarCriacao(
+    restauranteId: string,
+    criacao: { readonly planoId: string; readonly emailDoPagador: string },
+    agora: Date,
+  ): Promise<{ readonly criacaoId: string } | 'em-andamento'>;
+  guardarNova(restauranteId: string, nova: NovaAssinatura, criacaoId?: string): Promise<AssinaturaGuardada>;
+  criacoesEmAberto(restauranteId: string): Promise<readonly CriacaoEmAberto[]>;
+  abandonarCriacao(restauranteId: string, criacaoId: string, agora: Date): Promise<void>;
   alterarComTrava(
     alvo: AlvoDaAlteracao,
     decidir: (estado: EstadoTravado) => MudancaDaCobranca | null,

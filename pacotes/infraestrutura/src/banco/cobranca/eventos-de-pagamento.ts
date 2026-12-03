@@ -38,6 +38,12 @@ export function criarEventosDePagamento(banco: AcessoAoBanco): EventosDePagament
         await transacao.execute(sql`
           UPDATE eventos_pagamento SET ultimo_erro_codigo = ${codigo} WHERE id = ${eventoId}`);
       }),
+    marcarSuspeito: (eventoId, motivo) =>
+      banco.comSistema(async (transacao) => {
+        await transacao.execute(
+          sql`UPDATE eventos_pagamento SET suspeita = ${motivo} WHERE id = ${eventoId}`,
+        );
+      }),
     listarPendentes: (recebidosAntesDe, limite) =>
       banco.comSistema(async (transacao) => {
         const { rows } = await transacao.execute<{ id: string }>(sql`

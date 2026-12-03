@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { Transacao } from '../../banco.ts';
 import {
   assinaturas,
+  assinaturasEmCriacao,
   auditoria,
   caixaSaida,
   chamados,
@@ -386,6 +387,19 @@ export const FABRICAS: readonly Fabrica[] = [
         chaveP256dh: 'chave-p256dh',
         chaveAuth: 'chave-auth',
         criadaEm: new Date(),
+      });
+    },
+  },
+  {
+    tabela: 'assinaturas_em_criacao',
+    colunaDoRestaurante: 'restaurante_id',
+    async criar(transacao, restauranteId) {
+      await transacao.insert(assinaturasEmCriacao).values({
+        restauranteId,
+        planoId: await criarPlanoId(transacao),
+        emailDoPagador: null,
+        criadaEm: new Date(),
+        abandonadaEm: new Date(),
       });
     },
   },

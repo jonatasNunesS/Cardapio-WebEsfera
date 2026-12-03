@@ -10,6 +10,7 @@ import {
   Tabela,
 } from '@cardapio/ui';
 import { useState, type SubmitEvent } from 'react';
+import { useSessao } from '../api.ts';
 import { useAssinar, usePlano } from '../plano.ts';
 import painel from './Painel.module.css';
 import estilos from './Plano.module.css';
@@ -93,7 +94,10 @@ function Assinatura({ plano }: { readonly plano: RespostaPlanoECobranca }) {
 function EscolherPlano({ plano }: { readonly plano: RespostaPlanoECobranca }) {
   const assinar = useAssinar();
   const [codigo, setCodigo] = useState(plano.assinatura?.codigoDoPlano ?? plano.planos[0]?.codigo ?? '');
-  const [email, setEmail] = useState('');
+  const sessao = useSessao();
+  const emailDeAcesso = sessao.data?.ok === true ? (sessao.data.dados.email ?? '') : '';
+  const [digitado, setDigitado] = useState<string | null>(null);
+  const email = digitado ?? emailDeAcesso;
   const [chave, setChave] = useState(() => crypto.randomUUID());
   const [erro, setErro] = useState<string | null>(null);
   const enviar = (evento: SubmitEvent<HTMLFormElement>) => {
@@ -121,13 +125,13 @@ function EscolherPlano({ plano }: { readonly plano: RespostaPlanoECobranca }) {
       />
       <CampoTexto
         rotulo="E-mail da sua conta do Mercado Pago"
-        dica="A cobrança mensal sai desta conta. Pode ser diferente do e-mail de acesso ao painel."
+        dica="Precisa ser o e-mail da sua conta Mercado Pago. Se for diferente do e-mail de acesso, o Mercado Pago recusa o pagamento."
         type="email"
         autoComplete="email"
         required
         value={email}
         onChange={(evento) => {
-          setEmail(evento.target.value);
+          setDigitado(evento.target.value);
         }}
       />
       {erro === null ? null : <Aviso tipo="erro">{erro}</Aviso>}

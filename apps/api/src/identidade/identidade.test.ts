@@ -159,12 +159,16 @@ describe('painel: conta, restaurante e personalização', () => {
     const { servidor } = montar();
     const { navegador } = await donoNoPainel(servidor);
 
-    expect((await navegador.pedir('GET', ROTAS_DO_PAINEL.sessao)).json()).toEqual({ restaurante: null });
+    expect((await navegador.pedir('GET', ROTAS_DO_PAINEL.sessao)).json()).toEqual({
+      restaurante: null,
+      email: 'ana@brasa.com.br',
+    });
     const criado = await navegador.pedir('POST', ROTAS_DO_PAINEL.restaurante, { nome: 'Brasa & Trigo' });
     expect(criado.statusCode).toBe(201);
     expect(criado.json()).toEqual({ slug: 'brasa-e-trigo' });
     expect((await navegador.pedir('GET', ROTAS_DO_PAINEL.sessao)).json()).toMatchObject({
       restaurante: { nome: 'Brasa & Trigo', slug: 'brasa-e-trigo', situacao: 'teste', papel: 'dono' },
+      email: 'ana@brasa.com.br',
     });
 
     const reprovada = await navegador.pedir('PUT', ROTAS_DO_PAINEL.personalizacao, PERSONALIZACAO);

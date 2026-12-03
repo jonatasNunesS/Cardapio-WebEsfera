@@ -23,6 +23,7 @@ export interface RepositorioDeContas {
   criarUsuario(nome: string, email: string, hashSenha: string): Promise<string | null>;
   buscarCredenciais(email: string): Promise<Credenciais | null>;
   listarVinculos(usuarioId: string): Promise<readonly Vinculo[]>;
+  emailDoUsuario(usuarioId: string): Promise<string | null>;
   criarTokenDeRedefinicao(pedido: PedidoDeRedefinicao): Promise<boolean>;
   redefinirSenha(hashToken: string, hashSenha: string, agora: Date): Promise<boolean>;
 }

@@ -32,6 +32,7 @@ export const URL_DA_API_DO_MERCADO_PAGO = 'https://api.mercadopago.com';
 export const camposDoMercadoPago = {
   URL_MERCADO_PAGO: z.url().default(URL_DA_API_DO_MERCADO_PAGO),
   MP_ACCESS_TOKEN: z.string().min(1),
+  MP_ID_DA_CONTA: z.string().regex(/^\d{1,20}$/),
 };
 
 const vazioComoAusente = (valor: unknown) => (valor === '' ? undefined : valor);

@@ -6,6 +6,7 @@ export type {
 } from './casos-de-uso/confirmar-redefinicao-de-senha.ts';
 export { criarConta, TAMANHO_MAXIMO_DO_NOME_DA_PESSOA } from './casos-de-uso/criar-conta.ts';
 export type { DependenciasDeCriarConta, EntradaDeCriarConta } from './casos-de-uso/criar-conta.ts';
+export { obterEmailDeAcesso } from './casos-de-uso/obter-email-de-acesso.ts';
 export { entrar } from './casos-de-uso/entrar.ts';
 export type { DependenciasDeEntrar, Entrada, EntradaDeEntrar } from './casos-de-uso/entrar.ts';
 export {

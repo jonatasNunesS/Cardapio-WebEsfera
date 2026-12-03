@@ -21,13 +21,22 @@ export interface ConfiguracaoDoMercadoPago {
 const identificador = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
 const data = z.iso.datetime({ offset: true }).transform((valor) => new Date(valor));
 
+// A referência traz transaction_amount como número e o exemplo como texto: aceitamos os dois.
+const valor = z.union([z.number(), z.string().regex(/^\d+(\.\d{1,2})?$/)]).transform(Number);
+
 const esquemaAssinatura = z.object({
   id: identificador,
   status: z.string(),
-  external_reference: z.string().nullish(),
+  external_reference: z.union([z.string(), z.number()]).transform(String).nullish(),
   init_point: z.url({ protocol: /^https$/, hostname: /(^|\.)mercadopago\.com(\.br)?$/ }),
   next_payment_date: data.nullish(),
+  collector_id: identificador.nullish(),
+  auto_recurring: z
+    .object({ transaction_amount: valor.nullish(), currency_id: z.string().nullish() })
+    .nullish(),
 });
+
+const esquemaBuscaDeAssinaturas = z.object({ results: z.array(esquemaAssinatura).default([]) });
 
 const esquemaCobranca = z.object({
   id: identificador,
@@ -61,6 +70,13 @@ function paraAssinatura(resposta: z.output<typeof esquemaAssinatura>): Assinatur
     referenciaExterna: resposta.external_reference ?? null,
     initPoint: resposta.init_point,
     proximaCobrancaEm: resposta.next_payment_date ?? null,
+    valorCentavos:
+      resposta.auto_recurring?.transaction_amount === undefined ||
+      resposta.auto_recurring.transaction_amount === null
+        ? null
+        : Math.round(resposta.auto_recurring.transaction_amount * 100),
+    moeda: resposta.auto_recurring?.currency_id ?? null,
+    contaRecebedora: resposta.collector_id ?? null,
   };
 }
 
@@ -95,7 +111,6 @@ interface Requisicao {
   readonly operacao: string;
   readonly caminho: string;
   readonly corpo?: unknown;
-  readonly chaveDeIdempotencia?: string;
 }
 
 export function criarGatewayMercadoPago(configuracao: ConfiguracaoDoMercadoPago): GatewayPagamento {
@@ -109,9 +124,6 @@ export function criarGatewayMercadoPago(configuracao: ConfiguracaoDoMercadoPago)
           authorization: `Bearer ${configuracao.tokenDeAcesso}`,
           accept: 'application/json',
           ...(requisicao.corpo === undefined ? {} : { 'content-type': 'application/json' }),
-          ...(requisicao.chaveDeIdempotencia === undefined
-            ? {}
-            : { 'x-idempotency-key': requisicao.chaveDeIdempotencia }),
         },
         ...(requisicao.corpo === undefined ? {} : { body: JSON.stringify(requisicao.corpo) }),
         signal: AbortSignal.timeout(configuracao.tempoMaximoMs),
@@ -155,7 +167,6 @@ export function criarGatewayMercadoPago(configuracao: ConfiguracaoDoMercadoPago)
         {
           operacao: 'criarAssinatura',
           caminho: '/preapproval',
-          chaveDeIdempotencia: pedido.chaveDeIdempotencia,
           corpo: {
             reason: pedido.motivo,
             external_reference: pedido.referenciaExterna,
@@ -187,6 +198,15 @@ export function criarGatewayMercadoPago(configuracao: ConfiguracaoDoMercadoPago)
         esquemaCobranca,
       );
       return resposta === null ? null : paraCobranca(resposta);
+    },
+    // payer_email é filtro documentado de GET /preapproval/search; external_reference não é.
+    async buscarPorEmailDoPagador(email) {
+      const parametros = new URLSearchParams({ payer_email: email, limit: String(POR_PAGINA) });
+      const resposta = await exigir(
+        { operacao: 'buscarAssinaturas', caminho: `/preapproval/search?${parametros.toString()}` },
+        esquemaBuscaDeAssinaturas,
+      );
+      return resposta.results.map(paraAssinatura);
     },
     async listarCobrancas(assinaturaId) {
       const cobrancas: CobrancaNoProvedor[] = [];

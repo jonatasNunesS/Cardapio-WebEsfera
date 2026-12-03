@@ -1,4 +1,5 @@
 import {
+  conciliarAssinatura,
   aplicarInadimplencia,
   conciliarCobrancas,
   escolherPlanoEAssinar,
@@ -52,6 +53,7 @@ const dependenciasDaApi = () => ({
   gateway,
   relogio,
   urlDeRetorno: 'https://painel.exemplo.com.br/plano',
+  contaRecebedora: '100200300',
 });
 
 const dependenciasDoWorker = (alvo: GatewayPagamento = gateway) => ({
@@ -60,6 +62,7 @@ const dependenciasDoWorker = (alvo: GatewayPagamento = gateway) => ({
   eventos: criarEventosDePagamento(worker),
   relator: criarRelatorDeTeste(),
   relogio,
+  contaRecebedora: '100200300',
 });
 
 async function restauranteAssinado(plano = 'basico') {
@@ -253,6 +256,52 @@ describe('assinatura e cobrança no Postgres com o Mercado Pago falso', () => {
       await aviso(TOPICOS_DE_PAGAMENTO.cobranca, cobranca),
     );
     expect(await situacao(id)).toBe('ativo');
+  });
+
+  it('sem nenhum aviso, a conciliação sozinha ativa a assinatura paga', async () => {
+    const { id, mpId } = await restauranteAssinado();
+    await falso.autorizar(mpId);
+    await falso.cobrar(mpId, 'approved');
+
+    expect(await conciliarAssinatura(dependenciasDoWorker(), id)).toBe('aplicado');
+    expect(await situacao(id)).toBe('ativo');
+  });
+
+  it('o Mercado Pago aceita, a gravação do ID falha: a conciliação acha pelo e-mail e ativa uma vez só', async () => {
+    const { id } = await criarRestauranteDeTeste(api);
+    const email = `pagador-${randomUUID()}@exemplo.com.br`;
+    const repositorio = criarRepositorioDeAssinaturas(api);
+    const quebrado = {
+      ...repositorio,
+      guardarNova: () => Promise.reject(new Error('banco fora ao gravar o ID')),
+    };
+    await expect(
+      escolherPlanoEAssinar(
+        { ...dependenciasDaApi(), assinaturas: quebrado },
+        { restauranteId: id, papel: 'dono' },
+        { codigoDoPlano: 'basico', emailDoPagador: email, chaveDeIdempotencia: randomUUID() },
+      ),
+    ).rejects.toThrow();
+    const [criada] = [...falso.assinaturas.values()].filter((item) => item.payer_email === email);
+    await falso.autorizar(criada?.id ?? '');
+    await falso.cobrar(criada?.id ?? '', 'approved');
+
+    const [primeira, segunda] = [
+      await conciliarAssinatura(dependenciasDoWorker(), id),
+      await conciliarAssinatura(dependenciasDoWorker(), id),
+    ];
+
+    expect([primeira, segunda]).toEqual(['aplicado', 'sem-mudanca']);
+    expect(await situacao(id)).toBe('ativo');
+    expect(
+      await consultarComoAdmin('SELECT mp_assinatura_id FROM assinaturas WHERE restaurante_id = $1', [id]),
+    ).toEqual([{ mp_assinatura_id: criada?.id }]);
+    expect(
+      await consultarComoAdmin(
+        'SELECT email_do_pagador, resolvida_em IS NOT NULL AS resolvida FROM assinaturas_em_criacao WHERE restaurante_id = $1',
+        [id],
+      ),
+    ).toEqual([{ email_do_pagador: null, resolvida: true }]);
   });
 
   it('com o Básico autorizado, criar mesa acima de 10 é recusado', async () => {

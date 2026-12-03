@@ -28,7 +28,7 @@ export interface CobrancaDoWorker {
 }
 
 export function comporCobranca(
-  ambiente: Pick<AmbienteWorker, 'URL_MERCADO_PAGO' | 'MP_ACCESS_TOKEN'>,
+  ambiente: Pick<AmbienteWorker, 'URL_MERCADO_PAGO' | 'MP_ACCESS_TOKEN' | 'MP_ID_DA_CONTA'>,
   banco: AcessoAoBanco,
   filas: FilaDeJobs,
   relator: RelatorDeErros,
@@ -42,7 +42,14 @@ export function comporCobranca(
     tokenDeAcesso: ambiente.MP_ACCESS_TOKEN,
     tempoMaximoMs: TEMPO_MAXIMO_DO_MERCADO_PAGO_MS,
   });
-  const processamento = { assinaturas, gateway, eventos, relator, relogio };
+  const processamento = {
+    assinaturas,
+    gateway,
+    eventos,
+    relator,
+    relogio,
+    contaRecebedora: ambiente.MP_ID_DA_CONTA,
+  };
   const rotinas = { assinaturas, eventos, restaurantes, filas, relogio };
   return {
     processadores: {

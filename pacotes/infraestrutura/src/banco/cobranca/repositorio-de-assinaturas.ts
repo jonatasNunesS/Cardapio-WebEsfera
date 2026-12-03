@@ -222,11 +222,52 @@ export function criarRepositorioDeAssinaturas(banco: AcessoAoBanco): Repositorio
         }
         return estado;
       }),
-    guardarNova: (restauranteId, nova) =>
+    iniciarCriacao: (restauranteId, criacao, agora) =>
+      banco.comRestaurante(restauranteId, async (transacao) => {
+        const { rows } = await transacao.execute<{ id: string }>(sql`
+          INSERT INTO assinaturas_em_criacao (restaurante_id, plano_id, email_do_pagador, criada_em)
+          VALUES (app.restaurante_atual(), ${criacao.planoId}, ${criacao.emailDoPagador},
+                  ${agora.toISOString()}::timestamptz)
+          ON CONFLICT (restaurante_id) WHERE resolvida_em IS NULL AND abandonada_em IS NULL DO NOTHING
+          RETURNING id`);
+        const [linha] = rows;
+        return linha === undefined ? ('em-andamento' as const) : { criacaoId: linha.id };
+      }),
+    criacoesEmAberto: (restauranteId) =>
+      banco.comRestaurante(restauranteId, async (transacao) => {
+        const { rows } = await transacao.execute<{
+          id: string;
+          plano_id: string;
+          email_do_pagador: string;
+          criada_em: string;
+        }>(sql`
+          SELECT id, plano_id, email_do_pagador, criada_em FROM assinaturas_em_criacao
+          WHERE resolvida_em IS NULL AND abandonada_em IS NULL ORDER BY criada_em`);
+        return rows.map((linha) => ({
+          id: linha.id,
+          planoId: linha.plano_id,
+          emailDoPagador: linha.email_do_pagador,
+          criadaEm: new Date(linha.criada_em),
+        }));
+      }),
+    abandonarCriacao: (restauranteId, criacaoId, agora) =>
+      banco.comRestaurante(restauranteId, async (transacao) => {
+        await transacao.execute(sql`
+          UPDATE assinaturas_em_criacao
+          SET abandonada_em = ${agora.toISOString()}::timestamptz, email_do_pagador = NULL
+          WHERE id = ${criacaoId} AND resolvida_em IS NULL AND abandonada_em IS NULL`);
+      }),
+    guardarNova: (restauranteId, nova, criacaoId) =>
       banco.comRestaurante(restauranteId, async (transacao) => {
         await transacao.execute(
           sql`SELECT 1 FROM restaurantes WHERE id = app.restaurante_atual() FOR UPDATE`,
         );
+        if (criacaoId !== undefined) {
+          await transacao.execute(sql`
+            UPDATE assinaturas_em_criacao
+            SET resolvida_em = now(), mp_assinatura_id = ${nova.mpAssinaturaId}, email_do_pagador = NULL
+            WHERE id = ${criacaoId} AND resolvida_em IS NULL AND abandonada_em IS NULL`);
+        }
         const existente = await umaAssinatura(transacao, sql`a.mp_assinatura_id = ${nova.mpAssinaturaId}`);
         if (existente !== null) {
           return existente;
