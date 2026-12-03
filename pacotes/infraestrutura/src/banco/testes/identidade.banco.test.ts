@@ -123,6 +123,37 @@ describe('sessões', () => {
     expect(await sessoes.buscar(hashId)).toBeNull();
   });
 
+  it('app.email_do_usuario lê só o e-mail do titular da sessão, nunca o de outro usuário', async () => {
+    const usuarioId = await novoUsuario();
+    const outroId = await novoUsuario();
+    const hashId = hex(novoToken());
+    await sessoes.criar({
+      hashId,
+      publico: 'painel',
+      titularId: usuarioId,
+      restauranteId: null,
+      nivel: 'completa',
+      agora: AGORA,
+      expiraEm: depois(60),
+    });
+    const [meu, outro] = await consultarComoAdmin<{ email: string }>(
+      'SELECT email FROM usuarios WHERE id = ANY($1::uuid[]) ORDER BY id = $2 DESC',
+      [[usuarioId, outroId], usuarioId],
+    );
+
+    expect(await contas.emailDaSessao(hashId)).toBe(meu?.email);
+    expect(await contas.emailDaSessao(outroId)).toBeNull();
+    expect(await contas.emailDaSessao(hex(novoToken()))).toBeNull();
+    expect(meu?.email).not.toBe(outro?.email);
+    const assinaturas = await consultarComoAdmin<{ assinatura: string }>(
+      "SELECT p.oid::regprocedure::text AS assinatura FROM pg_proc p WHERE p.proname = 'email_do_usuario'",
+    );
+    expect(assinaturas).toEqual([{ assinatura: 'app.email_do_usuario(text)' }]);
+
+    await sessoes.revogar(hashId, depois(1));
+    expect(await contas.emailDaSessao(hashId)).toBeNull();
+  });
+
   it('restaurante na sessão só com vínculo, e o papel vem do vínculo', async () => {
     const [dona, outra] = [await novoUsuario(), await novoUsuario()];
     const criado = await novoRestaurante(dona);

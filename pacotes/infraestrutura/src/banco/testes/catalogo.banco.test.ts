@@ -189,8 +189,10 @@ describe('catálogo do banco', () => {
       dono: string;
       configuracao: string[] | null;
       publico: boolean;
+      argumentos: string;
     }>(
       `SELECT p.oid::regprocedure::text AS assinatura, pg_get_userbyid(p.proowner) AS dono, p.proconfig AS configuracao,
+              replace(pg_get_function_arguments(p.oid), 'timestamp with time zone', 'timestamptz') AS argumentos,
               has_function_privilege('public', p.oid, 'EXECUTE') AS publico
          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema')`,
@@ -200,10 +202,8 @@ describe('catálogo do banco', () => {
     for (const funcao of funcoes) {
       const declarada = FUNCOES_PRIVILEGIADAS.find((item) => funcao.assinatura.startsWith(`${item.nome}(`));
       expect(funcao, funcao.assinatura).toMatchObject({ dono: 'funcoes_privilegiadas', publico: false });
-      expect(
-        funcao.configuracao?.some((item) => item.startsWith('search_path=')),
-        funcao.assinatura,
-      ).toBe(true);
+      expect(funcao.configuracao, funcao.assinatura).toContain('search_path=pg_catalog, pg_temp');
+      expect(funcao.argumentos, funcao.assinatura).toBe(declarada?.argumentos);
       const [executores] = await consultarComoAdmin<{ papeis: string[] }>(
         `SELECT array_agg(r.rolname::text ORDER BY r.rolname) AS papeis FROM pg_roles r
           WHERE r.rolname IN ('app_runtime', 'app_sistema') AND has_function_privilege(r.oid, $1::regprocedure, 'EXECUTE')`,

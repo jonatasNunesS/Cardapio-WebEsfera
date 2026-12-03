@@ -36,10 +36,10 @@ export function criarRepositorioDeContas(banco: AcessoAoBanco): RepositorioDeCon
         );
         return resultado.rows.map((linha) => ({ restauranteId: linha.restaurante_id, papel: linha.papel }));
       }),
-    emailDoUsuario: (usuarioId) =>
+    emailDaSessao: (hashSessao) =>
       banco.semRestaurante('ConsultarSessao', async (transacao) => {
         const { rows } = await transacao.execute<{ email: string | null }>(
-          sql`SELECT app.email_do_usuario(${usuarioId}) AS email`,
+          sql`SELECT app.email_do_usuario(${hashSessao}) AS email`,
         );
         return rows[0]?.email ?? null;
       }),

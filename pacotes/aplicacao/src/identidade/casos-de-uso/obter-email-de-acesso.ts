@@ -2,7 +2,7 @@ import type { RepositorioDeContas } from '../portas/repositorio-de-contas.ts';
 
 export function obterEmailDeAcesso(
   dependencias: { readonly contas: RepositorioDeContas },
-  usuarioId: string,
+  hashSessao: string,
 ): Promise<string | null> {
-  return dependencias.contas.emailDoUsuario(usuarioId);
+  return dependencias.contas.emailDaSessao(hashSessao);
 }

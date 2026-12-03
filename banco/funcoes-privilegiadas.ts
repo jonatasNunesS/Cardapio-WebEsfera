@@ -265,10 +265,10 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   },
   {
     nome: 'app.email_do_usuario',
-    argumentos: 'p_usuario_id uuid',
+    argumentos: 'p_hash_sessao text',
     papel: 'app_runtime',
     motivo:
-      'A tela do plano sugere o e-mail de login do próprio usuário da sessão como e-mail do pagador; usuarios não tem restaurante_id.',
+      'A tela do plano sugere o e-mail de login como e-mail do pagador; usuarios não tem restaurante_id. Recebe o resumo da sessão, não um id, e só devolve o e-mail do titular dela.',
     adr: 'docs/adr/0014-assinaturas-e-cobranca.md',
   },
 ];
