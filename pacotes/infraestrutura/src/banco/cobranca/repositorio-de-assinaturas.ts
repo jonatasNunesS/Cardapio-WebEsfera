@@ -207,6 +207,12 @@ export function criarRepositorioDeAssinaturas(banco: AcessoAoBanco): Repositorio
       }),
     assinaturaAtual: (restauranteId) =>
       banco.comRestaurante(restauranteId, (transacao) => umaAssinatura(transacao, viva)),
+    idsNoProvedor: (restauranteId, limite) =>
+      banco.comRestaurante(restauranteId, async (transacao) => {
+        const { rows } = await transacao.execute<{ mp_assinatura_id: string }>(sql`
+          SELECT mp_assinatura_id FROM assinaturas ORDER BY criado_em DESC, id DESC LIMIT ${limite}`);
+        return rows.map((linha) => linha.mp_assinatura_id).reverse();
+      }),
     historico: (restauranteId) =>
       banco.comRestaurante(restauranteId, async (transacao) => {
         const { rows } = await transacao.execute<LinhaDeCobranca>(sql`

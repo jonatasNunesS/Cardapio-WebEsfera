@@ -87,6 +87,14 @@ export class AssinaturasEmMemoria implements RepositorioDeAssinaturas {
     );
   }
 
+  idsNoProvedor(restauranteId: string, limite: number) {
+    return Promise.resolve(
+      this.linha(restauranteId)
+        .assinaturas.map((a) => a.mpAssinaturaId)
+        .slice(-limite),
+    );
+  }
+
   historico(restauranteId: string) {
     return Promise.resolve([...this.linha(restauranteId).cobrancas.values()]);
   }
@@ -230,6 +238,20 @@ export class GatewayFalso implements GatewayPagamento {
   readonly emails = new Map<string, string>();
 
   aoCriar: () => void = () => undefined;
+  readonly cancelamentos: string[] = [];
+  falharAoCancelar = false;
+
+  cancelarAssinatura(id: string) {
+    if (this.falharAoCancelar) {
+      return Promise.reject(new Error('Mercado Pago recusou o cancelamento'));
+    }
+    const atual = this.assinaturas.get(id);
+    if (atual !== undefined) {
+      this.assinaturas.set(id, { ...atual, situacao: 'cancelada' });
+    }
+    this.cancelamentos.push(id);
+    return Promise.resolve();
+  }
 
   criarAssinatura(pedido: PedidoDeAssinatura) {
     this.aoCriar();

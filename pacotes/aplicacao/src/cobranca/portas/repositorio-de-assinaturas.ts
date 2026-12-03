@@ -88,6 +88,7 @@ export interface AlvoDaAlteracao {
 export interface RepositorioDeAssinaturas {
   listarPlanos(): Promise<readonly PlanoOferecido[]>;
   assinaturaAtual(restauranteId: string): Promise<AssinaturaGuardada | null>;
+  idsNoProvedor(restauranteId: string, limite: number): Promise<readonly string[]>;
   historico(restauranteId: string): Promise<readonly CobrancaGuardada[]>;
   estadoDaCobranca(restauranteId: string): Promise<EstadoDaCobranca>;
   iniciarCriacao(

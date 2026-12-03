@@ -34,4 +34,5 @@ export interface GatewayPagamento {
   consultarCobranca(id: string): Promise<CobrancaNoProvedor | null>;
   listarCobrancas(assinaturaId: string): Promise<readonly CobrancaNoProvedor[]>;
   buscarPorEmailDoPagador(email: string): Promise<readonly AssinaturaNoProvedor[]>;
+  cancelarAssinatura(id: string): Promise<void>;
 }

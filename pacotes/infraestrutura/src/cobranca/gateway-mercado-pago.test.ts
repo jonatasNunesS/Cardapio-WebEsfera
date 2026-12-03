@@ -76,6 +76,20 @@ describe('adaptador HTTP do Mercado Pago', () => {
     expect(await gateway().buscarPorEmailDoPagador('ninguem@exemplo.com.br')).toEqual([]);
   });
 
+  it('cancela com PUT /preapproval/{id} e status "canceled", e a consulta passa a dizer cancelada', async () => {
+    const criada = await gateway().criarAssinatura(pedido);
+
+    await gateway().cancelarAssinatura(criada.id);
+
+    expect(await gateway().consultarAssinatura(criada.id)).toMatchObject({ situacao: 'cancelada' });
+  });
+
+  it('cancelar o que não existe é falha, não sucesso silencioso', async () => {
+    await expect(gateway().cancelarAssinatura('nao-existe')).rejects.toMatchObject({
+      dependencia: { operacao: 'cancelarAssinatura', statusHttp: 404 },
+    });
+  });
+
   it('consulta assinatura e cobranças com o vocabulário do domínio', async () => {
     const criada = await gateway().criarAssinatura(pedido);
     await falso.autorizar(criada.id);
