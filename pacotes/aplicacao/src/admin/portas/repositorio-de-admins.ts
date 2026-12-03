@@ -12,7 +12,7 @@ export interface SegundoFatorGuardado {
 }
 
 export interface ConclusaoDoCadastro {
-  readonly administradorId: string;
+  readonly hashSessao: string;
   readonly passo: number;
   readonly hashSenha: string;
   readonly hashesDeRecuperacao: readonly string[];
@@ -21,9 +21,9 @@ export interface ConclusaoDoCadastro {
 
 export interface RepositorioDeAdmins {
   buscar(email: string): Promise<CredenciaisDeAdmin | null>;
-  buscarSegundoFator(administradorId: string): Promise<SegundoFatorGuardado | null>;
-  iniciarCadastroDoSegundoFator(administradorId: string, segredoPendenteCifrado: string): Promise<boolean>;
+  buscarSegundoFator(hashSessao: string): Promise<SegundoFatorGuardado | null>;
+  iniciarCadastroDoSegundoFator(hashSessao: string, segredoPendenteCifrado: string): Promise<boolean>;
   concluirCadastroDoSegundoFator(conclusao: ConclusaoDoCadastro): Promise<boolean>;
-  usarPasso(administradorId: string, passo: number): Promise<boolean>;
-  usarCodigoDeRecuperacao(administradorId: string, hashCodigo: string, agora: Date): Promise<boolean>;
+  usarPasso(hashSessao: string, passo: number): Promise<boolean>;
+  usarCodigoDeRecuperacao(hashSessao: string, hashCodigo: string, agora: Date): Promise<boolean>;
 }

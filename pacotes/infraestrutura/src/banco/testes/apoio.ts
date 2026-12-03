@@ -1,4 +1,5 @@
 import type { RelatorDeErros } from '@cardapio/aplicacao';
+import { createHash, randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { inject } from 'vitest';
@@ -69,4 +70,17 @@ export async function criarRestauranteDeTeste(
     await transacao.insert(historicoSlugs).values({ restauranteId: id, slug });
   });
   return { id, slug };
+}
+
+export async function criarSessaoDeAdminDeTeste(
+  administradorId: string,
+  nivel: 'completa' | 'segundo_fator' | 'cadastro' = 'completa',
+): Promise<string> {
+  const hash = createHash('sha256').update(randomBytes(32)).digest('hex');
+  await consultarComoAdmin(
+    `INSERT INTO sessoes (hash_id, publico, administrador_id, nivel, criada_em, ultimo_uso_em, expira_em)
+     VALUES ($1, 'admin', $2, $3, now(), now(), now() + interval '1 hour')`,
+    [hash, administradorId, nivel],
+  );
+  return hash;
 }

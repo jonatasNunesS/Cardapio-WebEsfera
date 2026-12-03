@@ -20,7 +20,7 @@ export function registrarMesasNoAdmin(
     { preHandler: exigirSessao(identidade, 'admin', ['completa']) },
     async (requisicao, resposta) => {
       const { slug } = esquemaSlugDoAdmin.parse(requisicao.params);
-      const resultado = await listarMesasParaOAdmin(dependencias, sessaoDa(requisicao).titularId, slug);
+      const resultado = await listarMesasParaOAdmin(dependencias, sessaoDa(requisicao).hashId, slug);
       if (!resultado.ok) {
         return enviarFalhaDeNegocio(requisicao, resposta, resultado.erro, STATUS_DAS_FALHAS);
       }

@@ -8,7 +8,12 @@ import { criarLeituraDeMesasDoAdmin } from '../mesas/leitura-do-admin.ts';
 import { criarRepositorioDeMesas } from '../mesas/repositorio-de-mesas.ts';
 import { criarRepositorioMesas } from '../mesas/repositorio-mesas.ts';
 import { criarSessoesDeMesa } from '../mesas/sessoes-de-mesa.ts';
-import { abrirBanco, consultarComoAdmin, criarRestauranteDeTeste } from './apoio.ts';
+import {
+  abrirBanco,
+  consultarComoAdmin,
+  criarRestauranteDeTeste,
+  criarSessaoDeAdminDeTeste,
+} from './apoio.ts';
 
 const AUTOR = { usuarioId: uuidv7() };
 const SEM_LIMITE = 1000;
@@ -204,12 +209,14 @@ describe('mesas do painel no Postgres', () => {
       [`ops-${uuidv7()}@webesfera.com.br`],
     );
     const leitura = criarLeituraDeMesasDoAdmin(banco);
+    const sessao = await criarSessaoDeAdminDeTeste(admin?.id ?? '');
 
-    const lida = await leitura.listar(admin?.id ?? '', restaurante.slug);
+    const lida = await leitura.listar(sessao, restaurante.slug);
     expect(lida).toMatchObject({ slug: restaurante.slug, mesas: [{ numero: 3, ativa: true }] });
-    expect(await leitura.listar(admin?.id ?? '', vazio.slug)).toMatchObject({ mesas: [] });
+    expect(await leitura.listar(sessao, vazio.slug)).toMatchObject({ mesas: [] });
     expect(await leitura.listar(uuidv7(), restaurante.slug)).toBeNull();
-    expect(await leitura.listar(admin?.id ?? '', 'nao-existe')).toBeNull();
+    expect(await leitura.listar(admin?.id ?? '', restaurante.slug)).toBeNull();
+    expect(await leitura.listar(sessao, 'nao-existe')).toBeNull();
     const consultas = await consultarComoAdmin(
       `SELECT autor_tipo, autor_id FROM auditoria WHERE restaurante_id = $1 AND acao = 'consultar'`,
       [restaurante.id],

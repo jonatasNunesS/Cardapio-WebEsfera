@@ -18,11 +18,12 @@ export interface CadastroIniciado {
 
 export async function iniciarCadastroSegundoFatorAdmin(
   dependencias: DependenciasDeIniciarCadastro,
-  administradorId: string,
+  sessao: { readonly administradorId: string; readonly hashSessao: string },
 ): Promise<CadastroIniciado> {
+  const { administradorId } = sessao;
   const segredo = dependencias.totp.gerarSegredo();
   const iniciado = await dependencias.admins.iniciarCadastroDoSegundoFator(
-    administradorId,
+    sessao.hashSessao,
     dependencias.cifra.cifrar(segredo),
   );
   if (!iniciado) {

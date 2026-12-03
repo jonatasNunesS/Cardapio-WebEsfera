@@ -10,10 +10,10 @@ export interface MesasParaOAdmin {
 
 export async function listarMesasParaOAdmin(
   dependencias: DependenciasDoAdminDeMesas,
-  administradorId: string,
+  hashSessao: string,
   slug: string,
 ): Promise<Resultado<MesasParaOAdmin, ErroDeNegocio>> {
-  const lida = await dependencias.leitura.listar(administradorId, slug);
+  const lida = await dependencias.leitura.listar(hashSessao, slug);
   if (lida === null) {
     return Resultado.falha(
       criarErroDeNegocio(CODIGOS.CARDAPIO_CONSULTAR_NAO_ENCONTRADO, 'Restaurante não encontrado.'),

@@ -22,7 +22,7 @@ import { criarRestauranteComDono } from './criar-restaurante-com-dono.ts';
 import { gerarNovoConvite } from './gerar-novo-convite.ts';
 import { listarRestaurantes } from './listar-restaurantes.ts';
 
-const ADMIN = { administradorId: 'a1' };
+const ADMIN = { administradorId: 'a1', hashSessao: 'resumo-da-sessao-do-admin' };
 const DIA = 86_400_000;
 
 class PlataformaEmMemoria implements RepositorioDaPlataforma {

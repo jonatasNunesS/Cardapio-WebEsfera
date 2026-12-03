@@ -101,7 +101,10 @@ function registrarCadastro(admin: FastifyInstance, dependencias: DependenciasDeI
     ROTAS_DO_ADMIN.cadastroDoSegundoFator,
     { onRequest: protegerCsrf(admin), preHandler: emCadastro },
     async (requisicao): Promise<RespostaCadastroIniciado> => {
-      const iniciado = await iniciarCadastroSegundoFatorAdmin(dependencias, sessaoDa(requisicao).titularId);
+      const iniciado = await iniciarCadastroSegundoFatorAdmin(dependencias, {
+        administradorId: sessaoDa(requisicao).titularId,
+        hashSessao: sessaoDa(requisicao).hashId,
+      });
       return { segredo: iniciado.segredo, uriOtpauth: iniciado.endereco };
     },
   );
@@ -113,6 +116,7 @@ function registrarCadastro(admin: FastifyInstance, dependencias: DependenciasDeI
       const corpo = esquemaConcluirCadastroDoSegundoFator.parse(requisicao.body);
       const resultado = await concluirCadastroSegundoFatorAdmin(dependencias, {
         administradorId: sessaoDa(requisicao).titularId,
+        hashSessao: sessaoDa(requisicao).hashId,
         codigo: corpo.codigoDeVerificacao,
         senhaNova: corpo.senhaNova,
       });

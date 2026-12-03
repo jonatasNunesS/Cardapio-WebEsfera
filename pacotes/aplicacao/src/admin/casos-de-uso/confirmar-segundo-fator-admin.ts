@@ -40,15 +40,15 @@ async function codigoValido(
   const codigo = entrada.codigo.replace(/\s/g, '');
   if (!CODIGO_TOTP.test(codigo)) {
     const hash = dependencias.segredos.resumo(dependencias.recuperacao.normalizar(codigo));
-    return dependencias.admins.usarCodigoDeRecuperacao(entrada.administradorId, hash, agora);
+    return dependencias.admins.usarCodigoDeRecuperacao(entrada.hashDaSessaoParcial, hash, agora);
   }
-  const guardado = await dependencias.admins.buscarSegundoFator(entrada.administradorId);
+  const guardado = await dependencias.admins.buscarSegundoFator(entrada.hashDaSessaoParcial);
   if (guardado?.segredoCifrado == null) {
     return false;
   }
   const segredo = dependencias.cifra.decifrar(guardado.segredoCifrado);
   const passo = await dependencias.totp.passoDoCodigo(segredo, codigo, agora);
-  return passo !== null && (await dependencias.admins.usarPasso(entrada.administradorId, passo));
+  return passo !== null && (await dependencias.admins.usarPasso(entrada.hashDaSessaoParcial, passo));
 }
 
 export async function confirmarSegundoFatorAdmin(

@@ -300,8 +300,15 @@ export class AdminsEmMemoria implements RepositorioDeAdmins {
     return completo;
   }
 
+  titularDaSessao: (hashSessao: string) => string | undefined = () => undefined;
+
   private porId(id: string): AdminGuardado | undefined {
     return this.admins.find((admin) => admin.id === id);
+  }
+
+  private daSessao(hashSessao: string): AdminGuardado | undefined {
+    const titular = this.titularDaSessao(hashSessao);
+    return titular === undefined ? undefined : this.porId(titular);
   }
 
   buscar(email: string) {
@@ -318,8 +325,8 @@ export class AdminsEmMemoria implements RepositorioDeAdmins {
     );
   }
 
-  buscarSegundoFator(administradorId: string): Promise<SegundoFatorGuardado | null> {
-    const admin = this.porId(administradorId);
+  buscarSegundoFator(hashSessao: string): Promise<SegundoFatorGuardado | null> {
+    const admin = this.daSessao(hashSessao);
     return Promise.resolve(
       admin
         ? {
@@ -331,8 +338,8 @@ export class AdminsEmMemoria implements RepositorioDeAdmins {
     );
   }
 
-  iniciarCadastroDoSegundoFator(administradorId: string, segredoPendenteCifrado: string): Promise<boolean> {
-    const admin = this.porId(administradorId);
+  iniciarCadastroDoSegundoFator(hashSessao: string, segredoPendenteCifrado: string): Promise<boolean> {
+    const admin = this.daSessao(hashSessao);
     if (!admin?.trocaDeSenhaObrigatoria) {
       return Promise.resolve(false);
     }
@@ -341,7 +348,7 @@ export class AdminsEmMemoria implements RepositorioDeAdmins {
   }
 
   concluirCadastroDoSegundoFator(conclusao: ConclusaoDoCadastro): Promise<boolean> {
-    const admin = this.porId(conclusao.administradorId);
+    const admin = this.daSessao(conclusao.hashSessao);
     if (
       !admin?.trocaDeSenhaObrigatoria ||
       admin.segredoPendenteCifrado === null ||
@@ -360,8 +367,8 @@ export class AdminsEmMemoria implements RepositorioDeAdmins {
     return Promise.resolve(true);
   }
 
-  usarPasso(administradorId: string, passo: number): Promise<boolean> {
-    const admin = this.porId(administradorId);
+  usarPasso(hashSessao: string, passo: number): Promise<boolean> {
+    const admin = this.daSessao(hashSessao);
     if (!admin || admin.ultimoPasso >= passo) {
       return Promise.resolve(false);
     }
@@ -369,10 +376,8 @@ export class AdminsEmMemoria implements RepositorioDeAdmins {
     return Promise.resolve(true);
   }
 
-  usarCodigoDeRecuperacao(administradorId: string, hashCodigo: string): Promise<boolean> {
-    const codigo = this.porId(administradorId)?.codigos.find(
-      (item) => item.hash === hashCodigo && !item.usado,
-    );
+  usarCodigoDeRecuperacao(hashSessao: string, hashCodigo: string): Promise<boolean> {
+    const codigo = this.daSessao(hashSessao)?.codigos.find((item) => item.hash === hashCodigo && !item.usado);
     if (!codigo) {
       return Promise.resolve(false);
     }
@@ -483,9 +488,15 @@ export function dependenciasDeIdentidade() {
 }
 
 export function dependenciasDeAdmin() {
+  const identidade = dependenciasDeIdentidade();
+  const admins = new AdminsEmMemoria();
+  admins.titularDaSessao = (hashSessao) =>
+    identidade.sessoes.guardadas.find(
+      (item) => item.hashId === hashSessao && !item.revogada && item.publico === 'admin',
+    )?.titularId;
   return {
-    ...dependenciasDeIdentidade(),
-    admins: new AdminsEmMemoria(),
+    ...identidade,
+    admins,
     totp: totpDeTeste,
     cifra: cifraDeTeste,
     recuperacao: recuperacaoDeTeste,

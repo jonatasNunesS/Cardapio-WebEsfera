@@ -109,14 +109,15 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   },
   {
     nome: 'app.buscar_segundo_fator_admin',
-    argumentos: 'p_administrador_id uuid',
+    argumentos: 'p_hash_sessao text',
     papel: 'app_runtime',
-    motivo: 'Conferir o código TOTP; devolve o segredo cifrado e o último passo usado.',
+    motivo:
+      'Conferir o código TOTP; devolve o segredo cifrado e o último passo usado do admin da sessão parcial (segundo fator ou cadastro), achada pelo resumo do cookie.',
     adr: 'docs/adr/0006-banco-e-isolamento.md',
   },
   {
     nome: 'app.iniciar_cadastro_segundo_fator',
-    argumentos: 'p_administrador_id uuid, p_segredo_pendente_cifrado text',
+    argumentos: 'p_hash_sessao text, p_segredo_pendente_cifrado text',
     papel: 'app_runtime',
     motivo:
       'Primeiro acesso do admin: guardar o segredo TOTP novo, cifrado, até o primeiro código confirmar.',
@@ -125,7 +126,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   {
     nome: 'app.concluir_cadastro_segundo_fator',
     argumentos:
-      'p_administrador_id uuid, p_passo bigint, p_hash_senha text, p_hashes_recuperacao text[], p_agora timestamptz',
+      'p_hash_sessao text, p_passo bigint, p_hash_senha text, p_hashes_recuperacao text[], p_agora timestamptz',
     papel: 'app_runtime',
     motivo:
       'Primeiro acesso do admin: ativar o segredo, trocar a senha temporária, gravar os hashes dos códigos de recuperação e revogar as sessões, numa transação.',
@@ -133,14 +134,14 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   },
   {
     nome: 'app.usar_passo_totp',
-    argumentos: 'p_administrador_id uuid, p_passo bigint',
+    argumentos: 'p_hash_sessao text, p_passo bigint',
     papel: 'app_runtime',
     motivo: 'Impedir que o mesmo código TOTP valha duas vezes: só aceita passo maior que o último.',
     adr: 'docs/adr/0006-banco-e-isolamento.md',
   },
   {
     nome: 'app.usar_codigo_recuperacao',
-    argumentos: 'p_administrador_id uuid, p_hash_codigo text, p_agora timestamptz',
+    argumentos: 'p_hash_sessao text, p_hash_codigo text, p_agora timestamptz',
     papel: 'app_runtime',
     motivo: 'Consumir um código de recuperação de uso único.',
     adr: 'docs/adr/0006-banco-e-isolamento.md',
@@ -168,7 +169,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   },
   {
     nome: 'app.admin_listar_mesas',
-    argumentos: 'p_administrador_id uuid, p_slug text',
+    argumentos: 'p_hash_sessao text, p_slug text',
     papel: 'app_runtime',
     motivo:
       'Admin lê as mesas e os links de um restaurante, só leitura; confere o admin ativo com segundo fator e grava a consulta na auditoria.',
@@ -191,16 +192,8 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     adr: 'docs/adr/0014-assinaturas-e-cobranca.md',
   },
   {
-    nome: 'app.admin_valido',
-    argumentos: 'p_administrador_id uuid',
-    papel: 'app_runtime',
-    motivo:
-      'Confere no banco que o admin está ativo e com segundo fator antes de qualquer leitura ou escrita do admin; devolve só um booleano.',
-    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
-  },
-  {
     nome: 'app.admin_listar_restaurantes',
-    argumentos: 'p_administrador_id uuid',
+    argumentos: 'p_hash_sessao text',
     papel: 'app_runtime',
     motivo:
       'A lista do admin atravessa restaurantes; devolve id, nome, slug, situação, fim do teste e se há suspensão aberta, e nada se o admin não for válido.',
@@ -208,7 +201,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   },
   {
     nome: 'app.admin_resolver_restaurante',
-    argumentos: 'p_administrador_id uuid, p_slug text',
+    argumentos: 'p_hash_sessao text, p_slug text',
     papel: 'app_runtime',
     motivo:
       'Traduz o slug da URL do admin no id do restaurante, só para admin válido; o resto da operação roda com comRestaurante().',
@@ -217,7 +210,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   {
     nome: 'app.admin_criar_restaurante',
     argumentos:
-      'p_administrador_id uuid, p_nome text, p_slug text, p_teste_termina_em timestamptz, p_dono_nome text, p_dono_email text, p_hash_senha_inutil text',
+      'p_hash_sessao text, p_nome text, p_slug text, p_teste_termina_em timestamptz, p_dono_nome text, p_dono_email text, p_hash_senha_inutil text',
     papel: 'app_runtime',
     motivo:
       'Cria a conta do dono (usuarios não tem restaurante_id), o restaurante do contexto, o slug e o vínculo, com auditoria, numa transação só.',
@@ -225,7 +218,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   },
   {
     nome: 'app.admin_indicadores',
-    argumentos: 'p_administrador_id uuid, p_agora timestamptz',
+    argumentos: 'p_hash_sessao text, p_agora timestamptz',
     papel: 'app_runtime',
     motivo:
       'Contagens agregadas para a visão geral do admin: restaurantes por situação e pedidos nas últimas 24 h, sem nenhum dado de linha.',
@@ -241,7 +234,7 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
   },
   {
     nome: 'app.admin_dono_do_restaurante',
-    argumentos: 'p_administrador_id uuid',
+    argumentos: 'p_hash_sessao text',
     papel: 'app_runtime',
     motivo:
       'Para reenviar o convite, o admin precisa do nome e do e-mail do dono do restaurante do contexto; usuarios não tem restaurante_id.',

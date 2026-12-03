@@ -20,7 +20,7 @@ export interface MesaParaOAdmin {
 
 export interface LeituraDeMesasDoAdmin {
   listar(
-    administradorId: string,
+    hashSessao: string,
     slug: string,
   ): Promise<{
     readonly nomeDoRestaurante: string;

@@ -41,11 +41,11 @@ export function criarRepositorioDeAdmins(banco: AcessoAoBanco): RepositorioDeAdm
               segundoFatorCadastrado: linha.segundo_fator_cadastrado,
             };
       }),
-    buscarSegundoFator: (administradorId) =>
+    buscarSegundoFator: (hashSessao) =>
       banco.semRestaurante('ConfirmarSegundoFatorAdmin', async (transacao) => {
         const linha = (
           await transacao.execute<LinhaDeSegundoFator>(
-            sql`SELECT * FROM app.buscar_segundo_fator_admin(${administradorId})`,
+            sql`SELECT * FROM app.buscar_segundo_fator_admin(${hashSessao})`,
           )
         ).rows[0];
         return linha === undefined
@@ -56,29 +56,29 @@ export function criarRepositorioDeAdmins(banco: AcessoAoBanco): RepositorioDeAdm
               ultimoPasso: Number(linha.ultimo_passo),
             };
       }),
-    iniciarCadastroDoSegundoFator: (administradorId, segredoPendenteCifrado) =>
+    iniciarCadastroDoSegundoFator: (hashSessao, segredoPendenteCifrado) =>
       booleano(
         banco,
         'CadastrarSegundoFatorAdmin',
-        sql`SELECT app.iniciar_cadastro_segundo_fator(${administradorId}, ${segredoPendenteCifrado}) AS resultado`,
+        sql`SELECT app.iniciar_cadastro_segundo_fator(${hashSessao}, ${segredoPendenteCifrado}) AS resultado`,
       ),
     concluirCadastroDoSegundoFator: (conclusao) =>
       booleano(
         banco,
         'CadastrarSegundoFatorAdmin',
-        sql`SELECT app.concluir_cadastro_segundo_fator(${conclusao.administradorId}, ${conclusao.passo}, ${conclusao.hashSenha}, ${sql.param([...conclusao.hashesDeRecuperacao])}::text[], ${conclusao.agora}) AS resultado`,
+        sql`SELECT app.concluir_cadastro_segundo_fator(${conclusao.hashSessao}, ${conclusao.passo}, ${conclusao.hashSenha}, ${sql.param([...conclusao.hashesDeRecuperacao])}::text[], ${conclusao.agora}) AS resultado`,
       ),
-    usarPasso: (administradorId, passo) =>
+    usarPasso: (hashSessao, passo) =>
       booleano(
         banco,
         'ConfirmarSegundoFatorAdmin',
-        sql`SELECT app.usar_passo_totp(${administradorId}, ${passo}) AS resultado`,
+        sql`SELECT app.usar_passo_totp(${hashSessao}, ${passo}) AS resultado`,
       ),
-    usarCodigoDeRecuperacao: (administradorId, hashCodigo, agora) =>
+    usarCodigoDeRecuperacao: (hashSessao, hashCodigo, agora) =>
       booleano(
         banco,
         'ConfirmarSegundoFatorAdmin',
-        sql`SELECT app.usar_codigo_recuperacao(${administradorId}, ${hashCodigo}, ${agora}) AS resultado`,
+        sql`SELECT app.usar_codigo_recuperacao(${hashSessao}, ${hashCodigo}, ${agora}) AS resultado`,
       ),
   };
 }
