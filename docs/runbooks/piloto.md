@@ -142,7 +142,7 @@ documentação da versão em uso
 `always` faz o cabeçalho sair também nas respostas de erro.
 
 ```nginx
-add_header Content-Security-Policy "script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
 ```
 
 O texto da política tem de ser idêntico ao de
@@ -152,8 +152,30 @@ O texto da política tem de ser idêntico ao de
 
 ### Como conferir depois de implantar
 
-1. `curl -sI https://<host do painel>/ | grep -i content-security-policy`
-   mostra a política acima. Repita para o host do admin e para uma rota
-   interna, como `/mesas`.
-2. Abra o painel com o console do navegador aberto e navegue pelas telas.
+1. Confira a CSP em cada rota abaixo. Uma linha faltando quase sempre é um
+   `location` com `add_header` próprio, que perdeu a herança do `server`.
+
+   ```sh
+   for url in https://<host do painel>/ https://<host do painel>/mesas \
+              https://<host do painel>/fila https://<host do admin>/ \
+              https://<host do admin>/entrar; do
+     printf '%s ' "$url"
+     curl -sI "$url" | grep -ci '^content-security-policy:'
+   done
+   ```
+
+   Cada linha tem de terminar em `1`.
+
+2. O cardápio leva a CSP numa `<meta>` do HTML, gerada no build com os hashes
+   (ADR 0013), não no cabeçalho, então `curl -I` não a mostra. Confira pelo
+   corpo:
+
+   ```sh
+   curl -s https://<host do cardápio>/<slug>/mesa/1 \
+     | grep -c 'http-equiv="Content-Security-Policy"'
+   ```
+
+   O resultado tem de ser `1`.
+
+3. Abra o painel com o console do navegador aberto e navegue pelas telas.
    Nenhuma mensagem de "Content Security Policy" aparece.
