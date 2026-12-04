@@ -37,7 +37,7 @@ export function comporApi(ambiente: AmbienteApi, opcoes: OpcoesDaComposicao = {}
   const painelDeFilas = comporPainelDeFilas(ambiente.URL_REDIS, relatorDeErrosSentry);
   const armazenamento = armazenamentoDoAmbiente(ambiente);
   const cobranca = comporCobranca(ambiente, banco, redis, relatorDeErrosSentry);
-  const identidade = comporIdentidade(ambiente, banco, logger);
+  const identidade = comporIdentidade(ambiente, banco, logger, armazenamento);
   const tempoReal = comporTempoReal(ambiente, banco, relatorDeErrosSentry, identidade);
   const servidor = construirServidor({
     logger,

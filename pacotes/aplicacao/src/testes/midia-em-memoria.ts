@@ -25,6 +25,7 @@ import type {
   DesfechoDaConclusao,
   MidiaRegistrada,
   MidiasDoPrato,
+  NovaImagemDaIdentidade,
   NovaMidia,
   RepositorioDeMidias,
 } from '../midia/portas/repositorio-de-midias.ts';
@@ -46,6 +47,7 @@ export class MidiasEmMemoria implements RepositorioDeMidias {
   readonly midias = new Map<string, MidiaRegistrada & { readonly restauranteId: string }>();
   readonly pratos = new Map<string, { restauranteId: string; midiaId: string | null }>();
   readonly eventos: EventoGravado[] = [];
+  readonly identidadeEmUso = new Set<string>();
 
   adicionarPrato(restauranteId: string, pratoId: string): void {
     this.pratos.set(pratoId, { restauranteId, midiaId: null });
@@ -90,6 +92,7 @@ export class MidiasEmMemoria implements RepositorioDeMidias {
     const caminhoOriginal = caminhoDoOriginal(restauranteId, id);
     this.midias.set(id, {
       ...nova,
+      finalidade: 'prato',
       restauranteId,
       id,
       situacao: 'enviando',
@@ -101,6 +104,32 @@ export class MidiasEmMemoria implements RepositorioDeMidias {
       descartada: false,
     });
     return Promise.resolve({ tipo: 'criada' as const, midiaId: id, caminhoOriginal });
+  }
+
+  criarDaIdentidade(restauranteId: string, nova: NovaImagemDaIdentidade) {
+    for (const antiga of this.midias.values()) {
+      const mesma = antiga.restauranteId === restauranteId && antiga.finalidade === nova.finalidade;
+      if (mesma && !antiga.descartada && !this.identidadeEmUso.has(antiga.id)) {
+        this.descartar(restauranteId, antiga.id);
+      }
+    }
+    const id = idDeTeste();
+    const caminhoOriginal = caminhoDoOriginal(restauranteId, id);
+    this.midias.set(id, {
+      ...nova,
+      tipo: 'foto',
+      pratoId: null,
+      restauranteId,
+      id,
+      situacao: 'enviando',
+      caminhoOriginal,
+      tentativa: 0,
+      motivoFalha: null,
+      derivados: null,
+      originalApagado: false,
+      descartada: false,
+    });
+    return Promise.resolve({ midiaId: id, caminhoOriginal });
   }
 
   obter(restauranteId: string, midiaId: string) {
@@ -133,6 +162,9 @@ export class MidiasEmMemoria implements RepositorioDeMidias {
     if (midia.descartada) {
       this.eventos.push({ restauranteId, tipo: 'MidiaDescartada', midiaId });
       return Promise.resolve<DesfechoDaConclusao>('descartada');
+    }
+    if (midia.pratoId === null) {
+      return Promise.resolve<DesfechoDaConclusao>('publicada');
     }
     const prato = this.pratos.get(midia.pratoId);
     if (prato?.midiaId != null) {

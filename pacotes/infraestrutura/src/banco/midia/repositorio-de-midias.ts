@@ -6,7 +6,8 @@ import type { AcessoAoBanco, Transacao } from '../banco.ts';
 
 interface LinhaDeMidia extends Record<string, unknown> {
   readonly id: string;
-  readonly prato_id: string;
+  readonly finalidade: MidiaRegistrada['finalidade'];
+  readonly prato_id: string | null;
   readonly tipo: MidiaRegistrada['tipo'];
   readonly situacao: MidiaRegistrada['situacao'];
   readonly tipo_conteudo: string;
@@ -23,13 +24,15 @@ interface LinhaDoPrato extends Record<string, unknown> {
   readonly midia_id: string | null;
 }
 
-const COLUNAS = sql.raw(`id, prato_id, tipo, situacao, tipo_conteudo, tamanho_bytes::integer AS tamanho_bytes,
+const COLUNAS =
+  sql.raw(`id, finalidade, prato_id, tipo, situacao, tipo_conteudo, tamanho_bytes::integer AS tamanho_bytes,
   caminho_original, tentativa, motivo_falha, derivados,
   original_apagado_em IS NOT NULL AS original_apagado, descartada_em IS NOT NULL AS descartada`);
 
 function paraMidia(linha: LinhaDeMidia): MidiaRegistrada {
   return {
     id: linha.id,
+    finalidade: linha.finalidade,
     pratoId: linha.prato_id,
     tipo: linha.tipo,
     situacao: linha.situacao,
@@ -79,7 +82,7 @@ async function publicarNoPrato(
   midia: MidiaRegistrada,
   derivados: Derivados,
 ): Promise<DesfechoDaConclusao> {
-  const prato = await travarPrato(transacao, midia.pratoId);
+  const prato = midia.pratoId === null ? undefined : await travarPrato(transacao, midia.pratoId);
   const travada = await umaMidia(
     transacao,
     sql`SELECT ${COLUNAS} FROM midias WHERE id = ${midia.id} FOR UPDATE`,
@@ -95,6 +98,9 @@ async function publicarNoPrato(
   if (travada.descartada) {
     await avisarDescarte(transacao, midia.id);
     return 'descartada';
+  }
+  if (midia.finalidade !== 'prato') {
+    return 'publicada';
   }
   if (prato === undefined) {
     await descartar(transacao, sql`id = ${midia.id}`);
@@ -125,6 +131,22 @@ export function criarRepositorioDeMidias(banco: AcessoAoBanco): RepositorioDeMid
           VALUES (app.restaurante_atual(), ${midiaId}, ${nova.pratoId}, ${nova.tipo}, ${nova.tipoConteudo},
                   ${nova.tamanhoBytes}, ${caminhoOriginal})`);
         return { tipo: 'criada', midiaId, caminhoOriginal };
+      }),
+    criarDaIdentidade: (restauranteId, nova) =>
+      banco.comRestaurante(restauranteId, async (transacao) => {
+        await transacao.execute(sql`SELECT 1 FROM personalizacoes FOR UPDATE`);
+        await descartar(
+          transacao,
+          sql`finalidade = ${nova.finalidade} AND id NOT IN (
+                SELECT x FROM personalizacoes, unnest(ARRAY[logo_midia_id, capa_midia_id]) AS x WHERE x IS NOT NULL)`,
+        );
+        const midiaId = uuidv7();
+        const caminhoOriginal = caminhoDoOriginal(restauranteId, midiaId);
+        await transacao.execute(sql`
+          INSERT INTO midias (restaurante_id, id, finalidade, tipo, tipo_conteudo, tamanho_bytes, caminho_original)
+          VALUES (app.restaurante_atual(), ${midiaId}, ${nova.finalidade}, 'foto', ${nova.tipoConteudo},
+                  ${nova.tamanhoBytes}, ${caminhoOriginal})`);
+        return { midiaId, caminhoOriginal };
       }),
     obter: (restauranteId, midiaId) =>
       banco.comRestaurante(restauranteId, (transacao) =>

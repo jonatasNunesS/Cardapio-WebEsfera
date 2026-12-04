@@ -38,7 +38,9 @@ const CONSULTA_DO_CARDAPIO = sql`
   SELECT r.nome, r.slug, r.fuso_horario, r.versao_cardapio,
     (SELECT json_build_object(
         'corMarca', p.cor_marca, 'corSobreMarca', p.cor_sobre_marca, 'corMarcaTexto', p.cor_marca_texto,
-        'logoUrl', p.logo_url, 'capaUrl', p.capa_url, 'frase', p.frase,
+        'logo', (SELECT m.derivados FROM midias m WHERE m.id = p.logo_midia_id AND m.situacao = 'pronta'),
+        'capa', (SELECT m.derivados FROM midias m WHERE m.id = p.capa_midia_id AND m.situacao = 'pronta'),
+        'frase', p.frase,
         'linkAvaliacaoGoogle', p.link_avaliacao_google, 'linkInstagram', p.link_instagram, 'textos', p.textos)
        FROM personalizacoes p) AS personalizacao,
     (SELECT coalesce(json_agg(json_build_object(

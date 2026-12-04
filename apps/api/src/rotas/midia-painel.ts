@@ -1,7 +1,9 @@
 import {
   confirmarEnvioDeMidia,
+  consultarImagemDaIdentidade,
   consultarMidiasDoPrato,
   removerMidiaDoPrato,
+  solicitarEnvioDaIdentidade,
   solicitarEnvioDeMidia,
   tentarProcessarMidiaDeNovo,
   type DependenciasDaMidia,
@@ -10,9 +12,12 @@ import {
   type Resultado,
 } from '@cardapio/aplicacao';
 import {
+  esquemaFinalidadeDaIdentidade,
   esquemaIdDoItem,
+  esquemaImagemDaIdentidade,
   esquemaPedidoDeEnvio,
   ROTAS_DA_MIDIA_NO_PAINEL as ROTAS,
+  type MidiaNoPainel,
   type RespostaMidiasDoPrato,
   type RespostaPedidoDeEnvio,
 } from '@cardapio/contratos';
@@ -112,6 +117,36 @@ export function registrarMidiaNoPainel(
       resposta,
       (acesso) => removerMidiaDoPrato(dependencias, acesso, idDa(requisicao)),
       semCorpo(resposta),
+    ),
+  );
+  painel.post(
+    ROTAS.enviosDaIdentidade,
+    { ...escrita, config: { rateLimit: LIMITES.envioDeMidia } },
+    (requisicao, resposta) =>
+      responder(
+        requisicao,
+        resposta,
+        (acesso) =>
+          solicitarEnvioDaIdentidade(
+            dependencias,
+            acesso,
+            esquemaFinalidadeDaIdentidade.parse(requisicao.params).finalidade,
+            esquemaPedidoDeEnvio.parse(requisicao.body),
+          ),
+        (envio) => resposta.code(201).send(paraResposta(envio)),
+      ),
+  );
+  painel.get(ROTAS.imagemDaIdentidade, { preHandler: comSessao }, (requisicao, resposta) =>
+    responder(
+      requisicao,
+      resposta,
+      (acesso) =>
+        consultarImagemDaIdentidade(
+          dependencias,
+          acesso,
+          esquemaImagemDaIdentidade.parse(requisicao.params).id,
+        ),
+      (midia): MidiaNoPainel => midia,
     ),
   );
 }

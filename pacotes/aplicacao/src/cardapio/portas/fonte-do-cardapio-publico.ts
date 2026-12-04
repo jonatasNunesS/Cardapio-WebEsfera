@@ -1,6 +1,9 @@
 import type { Derivados, Horario } from '@cardapio/dominio';
 import type { MidiaPublicada } from '../../midia/publicacao.ts';
-import type { PersonalizacaoPublicada } from '../../personalizacao/portas/repositorio-de-personalizacao.ts';
+import type {
+  PersonalizacaoNoBanco,
+  PersonalizacaoPublicada,
+} from '../../personalizacao/portas/repositorio-de-personalizacao.ts';
 import type { CategoriaGuardada, PratoGuardado } from './repositorio-do-cardapio.ts';
 
 export type ResolucaoDoCardapio =
@@ -15,7 +18,7 @@ export type ResolucaoDoCardapio =
 export interface DadosDoCardapioPublico {
   readonly versao: number;
   readonly restaurante: { readonly nome: string; readonly slug: string; readonly fusoHorario: string };
-  readonly personalizacao: PersonalizacaoPublicada | null;
+  readonly personalizacao: PersonalizacaoNoBanco | null;
   readonly horarios: readonly Horario[];
   readonly categorias: readonly CategoriaGuardada[];
   readonly pratos: readonly PratoGuardado[];

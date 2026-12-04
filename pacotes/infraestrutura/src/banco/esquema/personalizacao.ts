@@ -1,4 +1,4 @@
-import { integer, jsonb, pgTable, primaryKey, smallint, text, time, unique } from 'drizzle-orm/pg-core';
+import { integer, jsonb, pgTable, primaryKey, smallint, text, time, unique, uuid } from 'drizzle-orm/pg-core';
 import { idUuidV7, momento, restauranteId } from './comum.ts';
 import { restaurantes } from './restaurantes.ts';
 
@@ -18,6 +18,8 @@ export const personalizacoes = pgTable(
     corMarcaTexto: text('cor_marca_texto').notNull(),
     logoUrl: text('logo_url'),
     capaUrl: text('capa_url'),
+    logoMidiaId: uuid('logo_midia_id'),
+    capaMidiaId: uuid('capa_midia_id'),
     frase: text('frase').notNull().default(''),
     linkAvaliacaoGoogle: text('link_avaliacao_google'),
     linkInstagram: text('link_instagram'),

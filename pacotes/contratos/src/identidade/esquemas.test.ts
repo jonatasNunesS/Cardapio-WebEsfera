@@ -6,15 +6,35 @@ describe('esquemas de identidade', () => {
     expect(esquemaEntrar.safeParse({ email: 'a@b.co', senha: 'x', restauranteId: 'r' }).success).toBe(false);
     expect(
       esquemaPublicarPersonalizacao.safeParse({
+        nome: 'Brasa',
         corMarca: '#B4441F',
-        logoUrl: null,
-        capaUrl: null,
+        logoMidiaId: null,
+        capaMidiaId: null,
         frase: '',
         linkAvaliacaoGoogle: null,
         textos: { boasVindas: '', aoChamarGarcom: '', restauranteFechado: '' },
         restaurante_id: 'r',
       }).success,
     ).toBe(false);
+  });
+
+  it('logo e capa só por id de mídia: endereço digitado é recusado', () => {
+    const base = {
+      nome: 'Brasa',
+      corMarca: '#B4441F',
+      logoMidiaId: null,
+      capaMidiaId: null,
+      frase: '',
+      linkAvaliacaoGoogle: null,
+      textos: { boasVindas: '', aoChamarGarcom: '', restauranteFechado: '' },
+    };
+    expect(esquemaPublicarPersonalizacao.safeParse(base).success).toBe(true);
+    expect(
+      esquemaPublicarPersonalizacao.safeParse({ ...base, logoMidiaId: 'https://x.com/a.png' }).success,
+    ).toBe(false);
+    expect(esquemaPublicarPersonalizacao.safeParse({ ...base, logoUrl: '/midias/a.webp' }).success).toBe(
+      false,
+    );
   });
 
   it('dia da semana só de 0 a 6', () => {

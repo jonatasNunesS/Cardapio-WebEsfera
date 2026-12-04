@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ImagemPublica } from '../midia/esquemas.ts';
 
 const texto = (maximo: number) => z.string().max(maximo);
 const email = texto(320);
@@ -34,9 +35,10 @@ export const esquemaConfirmarRedefinicao = z.strictObject({ token: texto(200), s
 export const esquemaCriarRestaurante = z.strictObject({ nome: texto(200) });
 
 export const esquemaPublicarPersonalizacao = z.strictObject({
+  nome: texto(200),
   corMarca: texto(20),
-  logoUrl: urlOpcional,
-  capaUrl: urlOpcional,
+  logoMidiaId: z.uuid().nullable(),
+  capaMidiaId: z.uuid().nullable(),
   frase: texto(1000),
   linkAvaliacaoGoogle: urlOpcional,
   linkInstagram: urlOpcional.default(null),
@@ -104,6 +106,8 @@ export interface RespostaPersonalizacao extends CorpoPublicarPersonalizacao {
   readonly corSobreMarca: string;
   readonly corMarcaTexto: string;
   readonly versao: number;
+  readonly logo: ImagemPublica | null;
+  readonly capa: ImagemPublica | null;
 }
 
 export interface RespostaEntradaDoAdmin {

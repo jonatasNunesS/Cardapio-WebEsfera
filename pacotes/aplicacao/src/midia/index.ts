@@ -1,5 +1,6 @@
 export { apagarOriginalDaMidia } from './casos-de-uso/apagar-original-da-midia.ts';
 export { confirmarEnvioDeMidia } from './casos-de-uso/confirmar-envio-de-midia.ts';
+export { consultarImagemDaIdentidade } from './casos-de-uso/consultar-imagem-da-identidade.ts';
 export { consultarMidiasDoPrato } from './casos-de-uso/consultar-midias-do-prato.ts';
 export type { MidiaParaOPainel, MidiasDoPratoParaOPainel } from './casos-de-uso/consultar-midias-do-prato.ts';
 export { descartarMidia } from './casos-de-uso/descartar-midia.ts';
@@ -7,6 +8,7 @@ export { processarMidia } from './casos-de-uso/processar-midia.ts';
 export type { DesfechoDoProcessamento, PedidoDeProcessamento } from './casos-de-uso/processar-midia.ts';
 export { registrarFalhaDoProcessamento } from './casos-de-uso/registrar-falha-do-processamento.ts';
 export { removerMidiaDoPrato } from './casos-de-uso/remover-midia-do-prato.ts';
+export { solicitarEnvioDaIdentidade } from './casos-de-uso/solicitar-envio-da-identidade.ts';
 export { solicitarEnvioDeMidia } from './casos-de-uso/solicitar-envio-de-midia.ts';
 export type { EnvioAutorizado } from './casos-de-uso/solicitar-envio-de-midia.ts';
 export { tentarProcessarMidiaDeNovo } from './casos-de-uso/tentar-processar-midia-de-novo.ts';

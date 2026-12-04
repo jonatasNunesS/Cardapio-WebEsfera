@@ -17,6 +17,12 @@ export interface NovoRestaurante {
   readonly candidatosDeSlug: readonly string[];
 }
 
+export function nomeDeRestauranteValido(nome: string): string | null {
+  const limpo = nome.trim().replace(/\s+/g, ' ');
+  const valido = limpo !== '' && contarCaracteres(limpo) <= TAMANHO_MAXIMO_DO_NOME;
+  return valido && candidatosDeSlug(limpo).length > 0 ? limpo : null;
+}
+
 export function prepararNovoRestaurante(
   nome: string,
   agora: Date,

@@ -8,6 +8,7 @@ import type {
   DependenciasDeEntrarComoAdmin,
   DependenciasDeIniciarCadastro,
   DependenciasDePedirRedefinicao,
+  EnderecosDeMidia,
   RepositorioDeHorarios,
   RepositorioDePersonalizacao,
 } from '@cardapio/aplicacao';
@@ -23,6 +24,7 @@ export type DependenciasDeIdentidade = DependenciasDeCriarConta &
   DependenciasDeConcluirCadastro & {
     readonly horarios: RepositorioDeHorarios;
     readonly personalizacoes: RepositorioDePersonalizacao;
+    readonly enderecos: EnderecosDeMidia;
   };
 
 export interface HostsDosApps {

@@ -19,6 +19,7 @@ import {
   lerChaveDeCifra,
   type AcessoAoBanco,
 } from '@cardapio/infraestrutura';
+import type { EnderecosDeMidia } from '@cardapio/aplicacao';
 import type { Logger } from '@cardapio/observabilidade/node';
 import { criarSinaisDeSeguranca } from '@cardapio/observabilidade/node';
 import type { AmbienteApi } from '../ambiente.ts';
@@ -43,6 +44,7 @@ export function comporIdentidade(
   ambiente: AmbienteApi,
   banco: AcessoAoBanco,
   logger: Logger,
+  enderecos: EnderecosDeMidia,
 ): DependenciasDeIdentidade {
   return {
     contas: criarRepositorioDeContas(banco),
@@ -51,6 +53,7 @@ export function comporIdentidade(
     admins: criarRepositorioDeAdmins(banco),
     restaurantes: criarRepositorioDeRestaurantes(banco),
     personalizacoes: criarRepositorioDePersonalizacao(banco),
+    enderecos,
     horarios: criarRepositorioDeHorarios(banco),
     cofre: criarCofreArgon2(),
     senhasVazadas: carregarSenhasVazadas(),

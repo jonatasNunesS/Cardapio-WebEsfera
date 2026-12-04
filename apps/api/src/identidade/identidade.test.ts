@@ -21,6 +21,7 @@ function montar() {
     ...dependenciasDeAdmin(),
     restaurantes: new RestaurantesEmMemoria(),
     personalizacoes: new PersonalizacoesEmMemoria(),
+    enderecos: { urlPublica: (caminho: string) => `https://midia.exemplo/${caminho}` },
     horarios: new HorariosEmMemoria(),
   };
   const servidor = construirServidor({
@@ -94,9 +95,10 @@ async function donoNoPainel(servidor: FastifyInstance, email = 'ana@brasa.com.br
 }
 
 const PERSONALIZACAO = {
+  nome: 'Brasa e Trigo',
   corMarca: '#E0B000',
-  logoUrl: null,
-  capaUrl: null,
+  logoMidiaId: null,
+  capaMidiaId: null,
   frase: 'Fogo e fermentação natural',
   linkAvaliacaoGoogle: 'https://g.page/r/brasa/review',
   textos: { boasVindas: 'Olá', aoChamarGarcom: 'Já vamos', restauranteFechado: 'Fechado' },
@@ -186,7 +188,10 @@ describe('painel: conta, restaurante e personalização', () => {
     expect(publicada.statusCode).toBe(200);
     expect(publicada.json()).toMatchObject({ corMarca: '#A88400', corSobreMarca: '#1F1A17', versao: 1 });
     expect((await navegador.pedir('GET', ROTAS_DO_PAINEL.personalizacao)).json()).toMatchObject({
+      nome: 'Brasa e Trigo',
       corMarca: '#A88400',
+      logo: null,
+      capa: null,
     });
   });
 
