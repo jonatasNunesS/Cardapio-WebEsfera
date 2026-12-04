@@ -148,6 +148,11 @@ Medição (Lighthouse, 4G simulado, 6 execuções, mediana; LCP em ms):
 | Casca, CSS embutido, Bricolage pré-carregada, `size-adjust` | 972  | 1945 | 2149     |
 | O mesmo, com os dados pedidos antes do JS                   | 952  | 1229 | 2140     |
 
+Uma rodada de conferência de 3 execuções do código final deu 1841, 1837 e
+2130 ms, com FCP perto de 1310 ms nas três. Somando as 9 execuções do código
+final, a mediana é 1822 ms e o pior caso, 2140 ms. O nome do restaurante na
+tela de abertura ainda é o LCP nas execuções mais lentas.
+
 ### Lighthouse CI
 
 - O `@lhci/cli` não é dependência do projeto: o teste o roda com
