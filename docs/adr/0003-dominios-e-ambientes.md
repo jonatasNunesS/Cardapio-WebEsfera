@@ -73,3 +73,23 @@ no próprio host, e um proxy reverso encaminha para a API.
   `PROXIES_CONFIAVEIS`. A API não precisa de domínio público próprio.
 - O domínio comercial vai impresso em todo QR de mesa. Precisa estar decidido
   antes de imprimir o primeiro QR do piloto.
+
+## CSP por cabeçalho no painel e no admin
+
+- Painel e admin recebem `Content-Security-Policy` como cabeçalho HTTP, não
+  como `<meta>`: `frame-ancestors` só vale em cabeçalho
+  (https://www.w3.org/TR/CSP3/#directive-frame-ancestors). Com
+  `frame-ancestors 'none'`, nenhum site enquadra essas telas, o que fecha o
+  clickjacking nas ações do dono e do admin.
+- A política fica em `pacotes/config/vite/csp-por-cabecalho.ts`, sem
+  `unsafe-inline`: os dois apps não têm script nem estilo embutido no HTML.
+  Os temas mudam variáveis CSS pelo CSSOM (`style.setProperty`), que a CSP
+  não bloqueia.
+- Sem `default-src`, de propósito: imagens do bucket público e envio ao
+  Sentry ficam fora do escopo desta política até o M17 fixar os domínios de
+  produção.
+- Localmente, `vite preview` serve o cabeçalho (`preview.headers`,
+  https://vite.dev/config/preview-options#preview-headers) e os testes ponta
+  a ponta rodam o painel e o admin pelo build de produção. Em produção, o
+  proxy precisa mandar o mesmo cabeçalho; o runbook do piloto traz a
+  configuração, e um teste confere que ela é idêntica à do código.
