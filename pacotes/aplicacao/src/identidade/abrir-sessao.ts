@@ -41,3 +41,24 @@ export async function abrirSessao(
   }
   return { token, expiraEm };
 }
+
+export async function promoverSessaoDeAdmin(
+  dependencias: { readonly sessoes: RepositorioDeSessoes; readonly segredos: GeradorDeSegredos },
+  pedido: { readonly hashParcial: string; readonly agora: Date; readonly casoDeUso: string },
+): Promise<SessaoAberta> {
+  const token = dependencias.segredos.token();
+  const expiraEm = expiracaoDaNovaSessao('admin', 'completa', pedido.agora);
+  const promovida = await dependencias.sessoes.promoverAdmin(pedido.hashParcial, {
+    hashId: dependencias.segredos.resumo(token),
+    agora: pedido.agora,
+    expiraEm,
+  });
+  if (!promovida) {
+    throw new ErroEstadoInconsistente(CODIGOS.SESSAO_CRIAR_RECUSADA, 'O banco recusou a sessão completa', {
+      modulo: 'identidade',
+      casoDeUso: pedido.casoDeUso,
+      dados: { publico: 'admin', nivel: 'completa' },
+    });
+  }
+  return { token, expiraEm };
+}

@@ -209,6 +209,46 @@ As rotas do admin exigem a sessão de admin completa: senha e segundo fator.
 A sessão do dono do painel é outro cookie, de outro público, e recebe 401. No
 host do painel, as rotas do admin nem existem (404).
 
+### Sessão completa do admin só pelo segundo fator (`0024`)
+
+As funções do admin recebem o resumo da sessão desde a `0022`. A sessão
+completa, porém, ainda podia nascer direto de `app.criar_sessao`, que
+recebe o ID do titular. Desde a `0024`:
+
+- `criar_sessao` recusa o nível `completa` para o admin; só aceita
+  `segundo_fator` e `cadastro`;
+- `usar_passo_totp`, `usar_codigo_recuperacao` e
+  `concluir_cadastro_segundo_fator` marcam a sessão parcial como confirmada;
+  confirmada, ela não serve para mais nada além de ser promovida;
+- `app.promover_sessao_admin` é a única origem da sessão completa: revoga a
+  parcial confirmada e grava a nova, uma vez só.
+
+**O que isso protege e o que não protege.** Protege contra erro de código
+nosso: um caso de uso que abrisse sessão completa sem passar pelo segundo
+fator agora é recusado pelo banco. **Não protege contra quem tem a conexão
+do app.** O banco não confere o código TOTP: ele só recebe o número do passo,
+calculado no app com o segredo que só o app decifra. Com a conexão, basta
+chamar `criar_sessao` com o nível `segundo_fator`, depois `usar_passo_totp`
+com um passo qualquer maior que o último, e então `promover_sessao_admin`.
+O resultado é uma sessão completa. O teste "limite conhecido" em
+`funcoes-do-admin.banco.test.ts` mostra esse caminho, para que ninguém leia a
+`0024` como defesa contra isso.
+
+### Opção (c), para o módulo de produção
+
+Para quem tem a conexão do app, a defesa real é não ter a conexão que alcança
+o admin:
+
+- um papel de banco separado para a API do admin, com `EXECUTE` das funções
+  `admin_*`, das do segundo fator e de `promover_sessao_admin` só para ele;
+- a API pública (cardápio e painel) não tem esse papel: uma injeção ou falha
+  nela não chega ao admin;
+- o banco fica sem acesso público e a credencial de cada papel fica no cofre
+  de segredos, nunca em variável de ambiente do repositório.
+
+A conferência do TOTP dentro do banco (opção b) foi descartada: custa mais e
+não resolve sozinha o problema da credencial.
+
 ### Link do Sentry
 
 Vem da variável opcional `URL_SENTRY_DO_ADMIN`. Sem ela, a visão geral não

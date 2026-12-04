@@ -1,6 +1,6 @@
 import { CODIGOS, criarErroDeNegocio, Resultado, type ErroDeNegocio } from '@cardapio/dominio';
 import type { Relogio } from '../../compartilhado/portas/relogio.ts';
-import { abrirSessao, type SessaoAberta } from '../../identidade/abrir-sessao.ts';
+import { promoverSessaoDeAdmin, type SessaoAberta } from '../../identidade/abrir-sessao.ts';
 import { erroDeBloqueio } from '../../identidade/casos-de-uso/entrar.ts';
 import type { GeradorDeSegredos } from '../../identidade/portas/gerador-de-segredos.ts';
 import type { SinaisDeSeguranca } from '../../identidade/portas/sinais-de-seguranca.ts';
@@ -66,12 +66,8 @@ export async function confirmarSegundoFatorAdmin(
     return Resultado.falha(criarErroDeNegocio(CODIGOS.ADMIN_ENTRAR_CODIGO_INVALIDO, 'Código inválido.'));
   }
   await dependencias.tentativas.limpar('admin', alvos[0]?.alvo ?? '');
-  await dependencias.sessoes.revogar(entrada.hashDaSessaoParcial, agora);
-  const sessao = await abrirSessao(dependencias, {
-    publico: 'admin',
-    titularId: entrada.administradorId,
-    restauranteId: null,
-    nivel: 'completa',
+  const sessao = await promoverSessaoDeAdmin(dependencias, {
+    hashParcial: entrada.hashDaSessaoParcial,
     agora,
     casoDeUso: 'ConfirmarSegundoFatorAdmin',
   });

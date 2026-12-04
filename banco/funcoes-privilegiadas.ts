@@ -133,6 +133,14 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     adr: 'docs/adr/0006-banco-e-isolamento.md',
   },
   {
+    nome: 'app.promover_sessao_admin',
+    argumentos: 'p_hash_parcial text, p_hash_novo text, p_agora timestamptz, p_expira_em timestamptz',
+    papel: 'app_runtime',
+    motivo:
+      'Única origem da sessão completa do admin: troca a sessão parcial com o segundo fator confirmado por uma nova.',
+    adr: 'docs/adr/0018-tempo-real-fila-e-admin.md',
+  },
+  {
     nome: 'app.usar_passo_totp',
     argumentos: 'p_hash_sessao text, p_passo bigint',
     papel: 'app_runtime',
