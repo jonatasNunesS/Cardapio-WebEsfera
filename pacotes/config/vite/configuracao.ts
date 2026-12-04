@@ -96,3 +96,4 @@ export function criarConfiguracaoVite(
     ...(servidor === undefined ? {} : { server: servidorLocal(ambiente, servidor) }),
   });
 }
+export { embutirCssECsp, politicaDeConteudo } from './embutir-css-e-csp.ts';
