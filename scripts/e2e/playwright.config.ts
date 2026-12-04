@@ -115,18 +115,20 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: 'pnpm --filter @cardapio/painel dev',
+      command: 'pnpm --filter @cardapio/painel build && pnpm --filter @cardapio/painel exec vite preview',
       cwd: '../..',
       env: AMBIENTE_DO_VITE,
       url: `http://127.0.0.1:${String(PORTAS.painel)}`,
       reuseExistingServer: false,
+      timeout: 120_000,
     },
     {
-      command: 'pnpm --filter @cardapio/admin dev',
+      command: 'pnpm --filter @cardapio/admin build && pnpm --filter @cardapio/admin exec vite preview',
       cwd: '../..',
       env: AMBIENTE_DO_VITE,
       url: `http://127.0.0.1:${String(PORTAS.admin)}`,
       reuseExistingServer: false,
+      timeout: 120_000,
     },
     {
       command: 'pnpm --filter @cardapio/cardapio build && pnpm --filter @cardapio/cardapio exec vite preview',

@@ -97,3 +97,4 @@ export function criarConfiguracaoVite(
   });
 }
 export { embutirCssECsp, politicaDeConteudo } from './embutir-css-e-csp.ts';
+export { POLITICA_DO_PAINEL_E_DO_ADMIN, previaComCsp } from './csp-por-cabecalho.ts';
