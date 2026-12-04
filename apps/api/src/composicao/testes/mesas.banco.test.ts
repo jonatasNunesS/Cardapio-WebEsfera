@@ -104,6 +104,31 @@ describe('mesas pela API', () => {
     expect(outra.json<RespostaSessaoDeMesa>().expiraEm).toBe(corpo.expiraEm);
   });
 
+  it('duas aberturas seguidas (script embutido e carregador) dão uma sessão só e o mesmo cookie', async () => {
+    const { lista } = await donoComMesas('Mesas Idempotente', [8]);
+    const link = lista.mesas[0]?.link ?? '';
+    const cliente = new Navegador(servidor, HOSTS.cardapio, ipUnico());
+    const cookieDe = (resposta: Awaited<ReturnType<Navegador['pedir']>>) =>
+      resposta.cookies.find((item) => item.name === COOKIE_DA_SESSAO_DE_MESA);
+
+    const simultaneas = await Promise.all([
+      cliente.pedir('GET', caminhoDo(link)),
+      cliente.pedir('GET', caminhoDo(link)),
+    ]);
+    const seguinte = await cliente.pedir('GET', caminhoDo(link));
+    const cookies = [...simultaneas, seguinte].map(cookieDe);
+    const sessoes = await consultarComUrl<{ total: number }>(
+      inject('bancoDeTeste').urlAdmin,
+      `SELECT count(*)::integer AS total FROM sessoes_mesa WHERE mesa_id = (SELECT id FROM mesas WHERE codigo = $1)`,
+      [new URL(link).searchParams.get('c')],
+    );
+
+    expect([...simultaneas, seguinte].map((resposta) => resposta.statusCode)).toEqual([200, 200, 200]);
+    expect(new Set(cookies.map((cookie) => cookie?.value)).size).toBe(1);
+    expect(new Set(cookies.map((cookie) => cookie?.expires?.getTime())).size).toBe(1);
+    expect(sessoes[0]?.total).toBe(1);
+  });
+
   it('slug ou número desatualizado redireciona 301 para o link canônico', async () => {
     const { lista, slug } = await donoComMesas('Mesas Redireciona', [8]);
     const link = new URL(lista.mesas[0]?.link ?? '');
