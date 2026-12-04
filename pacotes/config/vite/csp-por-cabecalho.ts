@@ -3,7 +3,7 @@ export const POLITICA_DO_PAINEL_E_DO_ADMIN = [
   "script-src 'self'",
   "style-src 'self'",
   "object-src 'none'",
-  "base-uri 'self'",
+  "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ');
