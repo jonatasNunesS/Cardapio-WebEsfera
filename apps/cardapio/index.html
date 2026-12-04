@@ -24,8 +24,11 @@
           titulo.textContent = 'Abrindo o cardápio da Mesa ' + achado[2];
         }
         var codigo = new URLSearchParams(location.search).get('c') || '';
+        if (!/^[A-Za-z0-9_-]{22}$/.test(codigo)) {
+          return;
+        }
         var cardapio = '/api/v1/cardapios/' + achado[1];
-        var mesa = cardapio + '/mesa/' + achado[2] + '?c=' + encodeURIComponent(codigo);
+        var mesa = cardapio + '/mesa/' + achado[2] + '?c=' + codigo;
         var adiantadas = {};
         adiantadas[cardapio] = fetch(cardapio, { credentials: 'same-origin' });
         adiantadas[mesa] = fetch(mesa, { credentials: 'same-origin' });

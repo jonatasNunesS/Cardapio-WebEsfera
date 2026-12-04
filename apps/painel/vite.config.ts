@@ -1,4 +1,4 @@
-import { criarConfiguracaoVite } from '@cardapio/config/vite';
+import { criarConfiguracaoVite, previaComCsp } from '@cardapio/config/vite';
 import { mergeConfig } from 'vite';
 
 const base = criarConfiguracaoVite('painel', new URL('./package.json', import.meta.url), { porta: 5173 });
@@ -14,4 +14,5 @@ export default mergeConfig(base, {
       },
     },
   },
+  preview: previaComCsp(5173),
 });

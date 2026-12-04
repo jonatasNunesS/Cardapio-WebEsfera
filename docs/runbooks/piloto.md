@@ -128,3 +128,32 @@ location ~ ^/api/v1/(mesa/)?tempo-real$ {
 A fila nunca fica errada por causa do proxy: a cada reconexão o painel
 reconsulta o estado, e o cliente tem polling de 10 s quando o SSE não conecta.
 Um timeout curto só gera reconexões e atraso.
+
+## Cabeçalho de segurança do painel e do admin (obrigatório)
+
+O painel e o admin só podem ir ao ar com a CSP abaixo como cabeçalho HTTP em
+toda resposta. Ela impede que outro site enquadre as telas (clickjacking) e
+bloqueia script e estilo embutidos. Sem ela, o deploy não está pronto. Decisão
+no ADR 0003.
+
+Exemplo para nginx, no `server` de cada um dos dois hosts, a conferir na
+documentação da versão em uso
+(https://nginx.org/en/docs/http/ngx_http_headers_module.html#add_header).
+`always` faz o cabeçalho sair também nas respostas de erro.
+
+```nginx
+add_header Content-Security-Policy "script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+```
+
+O texto da política tem de ser idêntico ao de
+`pacotes/config/vite/csp-por-cabecalho.ts`; um teste confere isso. Se um
+`location` tiver `add_header` próprio, repita a linha nele: o nginx não herda
+`add_header` de um nível acima quando o nível atual declara algum.
+
+### Como conferir depois de implantar
+
+1. `curl -sI https://<host do painel>/ | grep -i content-security-policy`
+   mostra a política acima. Repita para o host do admin e para uma rota
+   interna, como `/mesas`.
+2. Abra o painel com o console do navegador aberto e navegue pelas telas.
+   Nenhuma mensagem de "Content Security Policy" aparece.
