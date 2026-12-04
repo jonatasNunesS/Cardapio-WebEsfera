@@ -8,7 +8,30 @@
     <title>Cardápio</title>
   </head>
   <body>
-    <div id="raiz"></div>
+    <div id="raiz">
+      <main class="casca">
+        <h1 id="casca-titulo" class="cascaTitulo">Abrindo o cardápio</h1>
+      </main>
+    </div>
+    <script>
+      (function () {
+        var titulo = document.getElementById('casca-titulo');
+        var achado = /^\/([a-z0-9-]{1,80})\/mesa\/([0-9]{1,4})\/?$/.exec(location.pathname);
+        if (!achado || Number(achado[2]) < 1) {
+          return;
+        }
+        if (titulo) {
+          titulo.textContent = 'Abrindo o cardápio da Mesa ' + achado[2];
+        }
+        var codigo = new URLSearchParams(location.search).get('c') || '';
+        var cardapio = '/api/v1/cardapios/' + achado[1];
+        var mesa = cardapio + '/mesa/' + achado[2] + '?c=' + encodeURIComponent(codigo);
+        var adiantadas = {};
+        adiantadas[cardapio] = fetch(cardapio, { credentials: 'same-origin' });
+        adiantadas[mesa] = fetch(mesa, { credentials: 'same-origin' });
+        window.buscasAdiantadas = adiantadas;
+      })();
+    </script>
     <script type="module" src="/src/principal.tsx"></script>
   </body>
 </html>

@@ -113,6 +113,41 @@ numa função pura testada (`regras.ts`):
   movimento reduzido e economia de dados). Os destaques usam vídeo; as listas,
   a capa.
 
+### Casca no HTML inicial, CSS embutido e CSP por hash (M14)
+
+A medição mostrou que o elemento do LCP quase nunca é o nome no cabeçalho: é
+o título "Abrindo o cardápio da Mesa N" que o React desenha enquanto carrega,
+ou o nome do restaurante na tela de abertura, que depende da API. Por isso:
+
+- O `index.html` já traz a casca com o título. Um script embutido lê o número
+  da mesa da URL, aceita só dígitos (até 4, maior que zero) e escreve com
+  `textContent`. Número inválido deixa o título genérico.
+- O mesmo script pede o cardápio e a abertura da mesa antes do JS, com as
+  mesmas URLs que o carregador usaria. O carregador consome cada busca
+  adiantada uma vez, e só quando a URL bate exatamente; senão busca de novo.
+- O CSS de entrada vai embutido no HTML e a Bricolage é pré-carregada.
+- A fonte reserva `Bricolage reserva` (Arial, Liberation Sans ou Helvetica com
+  `size-adjust: 103%`) fica um pouco maior que a Bricolage em largura. Medido
+  no Chromium com textos reais em peso 700: a Bricolage sai de 0,5% a 2,7%
+  mais larga que a Arial. Sem o ajuste, o título redesenhado com a fonte
+  própria saía maior e virava um LCP novo. No Android, que não tem Arial, a
+  reserva cai para a fonte do sistema sem o ajuste.
+- O plugin `embutirCssECsp` do pacote de configuração gera, no build, a meta
+  `Content-Security-Policy` com o hash SHA-256 de cada script e estilo
+  embutido: `script-src 'self'` mais os hashes, `style-src 'self'` mais os
+  hashes, `object-src 'none'`, `base-uri 'self'`. Nada de `unsafe-inline`.
+  O plano previa CSP com nonce, mas o cardápio é estático e nonce exige
+  servidor por requisição; o hash é o mecanismo certo aqui. Quando a
+  hospedagem tiver cabeçalhos (M17), a mesma política sai como cabeçalho.
+
+Medição (Lighthouse, 4G simulado, 6 execuções, mediana; LCP em ms):
+
+| Variante                                                    | FCP  | LCP  | Pior LCP |
+| ----------------------------------------------------------- | ---- | ---- | -------- |
+| Antes                                                       | 2171 | 2300 | 2419     |
+| Casca, CSS embutido, Bricolage pré-carregada, `size-adjust` | 972  | 1945 | 2149     |
+| O mesmo, com os dados pedidos antes do JS                   | 952  | 1229 | 2140     |
+
 ### Lighthouse CI
 
 - O `@lhci/cli` não é dependência do projeto: o teste o roda com
