@@ -85,6 +85,7 @@ export const sessoes = pgTable('sessoes', {
   administradorId: uuid('administrador_id').references(() => administradores.id),
   restauranteAtualId: uuid('restaurante_atual_id').references(() => restaurantes.id),
   nivel: text('nivel', { enum: ['completa', 'segundo_fator', 'cadastro'] }).notNull(),
+  segundoFatorConfirmado: boolean('segundo_fator_confirmado').notNull().default(false),
   criadaEm: momento('criada_em').notNull(),
   ultimoUsoEm: momento('ultimo_uso_em').notNull(),
   expiraEm: momento('expira_em').notNull(),

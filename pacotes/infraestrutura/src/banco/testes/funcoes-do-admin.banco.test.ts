@@ -182,6 +182,55 @@ describe('funções privilegiadas do admin', () => {
   });
 });
 
+describe('sessão completa do admin só pela promoção', () => {
+  const executar = <T extends Record<string, unknown>>(consulta: ReturnType<typeof sql>) =>
+    banco.semRestaurante('teste', async (transacao) => (await transacao.execute<T>(consulta)).rows[0]);
+  const hashNovo = () => createHash('sha256').update(randomBytes(32)).digest('hex');
+  const promover = async (parcial: string) =>
+    (
+      await executar<{ ok: boolean }>(
+        sql`SELECT app.promover_sessao_admin(${parcial}, ${hashNovo()}, now(), now() + interval '1 hour') AS ok`,
+      )
+    )?.ok;
+
+  it('criar_sessao recusa o nível completa para o admin', async () => {
+    const admin = await novoAdmin('cifrado', true);
+    const criada = await executar<{ ok: boolean }>(
+      sql`SELECT app.criar_sessao(${hashNovo()}, 'admin', ${admin}::uuid, NULL, 'completa', now(), now() + interval '1 hour') AS ok`,
+    );
+    expect(criada?.ok).toBe(false);
+  });
+
+  it('sem o segundo fator confirmado, a promoção recusa', async () => {
+    const parcial = await sessaoDeAdmin(await novoAdmin('cifrado', true), 'segundo_fator');
+    expect(await promover(parcial)).toBe(false);
+  });
+
+  it('confirmada, a sessão parcial vira completa uma vez e não serve para mais nada', async () => {
+    const parcial = await sessaoDeAdmin(await novoAdmin('cifrado', true), 'segundo_fator');
+    const usado = await executar<{ ok: boolean }>(
+      sql`SELECT app.usar_passo_totp(${parcial}, 999999999) AS ok`,
+    );
+    expect(usado?.ok).toBe(true);
+    const segundo = await executar<{ ok: boolean }>(
+      sql`SELECT app.usar_passo_totp(${parcial}, 1000000000) AS ok`,
+    );
+    expect(segundo?.ok).toBe(false);
+    expect(await promover(parcial)).toBe(true);
+    expect(await promover(parcial)).toBe(false);
+  });
+
+  it('limite conhecido: quem tem a conexão do app chega à sessão completa sem conhecer o TOTP', async () => {
+    const admin = await novoAdmin('cifrado', true);
+    const parcial = hashNovo();
+    await executar(
+      sql`SELECT app.criar_sessao(${parcial}, 'admin', ${admin}::uuid, NULL, 'segundo_fator', now(), now() + interval '1 hour')`,
+    );
+    await executar(sql`SELECT app.usar_passo_totp(${parcial}, 999999999)`);
+    expect(await promover(parcial)).toBe(true);
+  });
+});
+
 function naoAdminsEsperados(): Record<string, true> {
   return {
     'id de admin válido no lugar da sessão': true,

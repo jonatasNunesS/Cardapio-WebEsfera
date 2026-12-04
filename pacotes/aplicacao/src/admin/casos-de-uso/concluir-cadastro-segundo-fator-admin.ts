@@ -1,6 +1,6 @@
 import { CODIGOS, criarErroDeNegocio, Resultado, type ErroDeNegocio } from '@cardapio/dominio';
 import type { Relogio } from '../../compartilhado/portas/relogio.ts';
-import { abrirSessao, type SessaoAberta } from '../../identidade/abrir-sessao.ts';
+import { promoverSessaoDeAdmin, type SessaoAberta } from '../../identidade/abrir-sessao.ts';
 import type { CofreDeSenhas } from '../../identidade/portas/cofre-de-senhas.ts';
 import type { GeradorDeSegredos } from '../../identidade/portas/gerador-de-segredos.ts';
 import type { ListaDeSenhasVazadas } from '../../identidade/portas/lista-de-senhas-vazadas.ts';
@@ -86,11 +86,8 @@ export async function concluirCadastroSegundoFatorAdmin(
   if (!concluido) {
     return codigoInvalido();
   }
-  const sessao = await abrirSessao(dependencias, {
-    publico: 'admin',
-    titularId: entrada.administradorId,
-    restauranteId: null,
-    nivel: 'completa',
+  const sessao = await promoverSessaoDeAdmin(dependencias, {
+    hashParcial: entrada.hashSessao,
     agora,
     casoDeUso: 'CadastrarSegundoFatorAdmin',
   });

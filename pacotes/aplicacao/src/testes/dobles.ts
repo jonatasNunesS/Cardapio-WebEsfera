@@ -16,6 +16,7 @@ import type {
   ListaDeSenhasVazadas,
   MensagemDeEmail,
   NovaSessao,
+  SessaoPromovida,
   PedidoDeRedefinicao,
   RegistroDeTentativas,
   RepositorioDeContas,
@@ -196,6 +197,22 @@ export class SessoesEmMemoria implements RepositorioDeSessoes {
       this.guardadas.push({ ...sessao, ultimoUsoEm: sessao.agora, revogada: false, papel: null });
     }
     return Promise.resolve(this.aceitar);
+  }
+
+  promoverAdmin(hashParcial: string, nova: SessaoPromovida): Promise<boolean> {
+    const parcial = this.guardadas.find(
+      (item) =>
+        item.hashId === hashParcial &&
+        !item.revogada &&
+        item.publico === 'admin' &&
+        item.nivel !== 'completa',
+    );
+    if (parcial === undefined) {
+      return Promise.resolve(false);
+    }
+    parcial.revogada = true;
+    this.guardadas.push({ ...parcial, ...nova, nivel: 'completa', ultimoUsoEm: nova.agora, revogada: false });
+    return Promise.resolve(true);
   }
 
   buscar(hashId: string): Promise<SessaoGuardada | null> {

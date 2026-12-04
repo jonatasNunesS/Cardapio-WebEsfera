@@ -38,6 +38,13 @@ export function criarRepositorioDeSessoes(banco: AcessoAoBanco): RepositorioDeSe
         );
         return resultado.rows[0]?.criada === true;
       }),
+    promoverAdmin: (hashParcial, nova) =>
+      banco.semRestaurante('PromoverSessaoAdmin', async (transacao) => {
+        const resultado = await transacao.execute<{ promovida: boolean }>(
+          sql`SELECT app.promover_sessao_admin(${hashParcial}, ${nova.hashId}, ${nova.agora}, ${nova.expiraEm}) AS promovida`,
+        );
+        return resultado.rows[0]?.promovida === true;
+      }),
     buscar: (hashId) =>
       banco.semRestaurante('RenovarSessao', async (transacao) => {
         const resultado = await transacao.execute<LinhaDeSessao>(

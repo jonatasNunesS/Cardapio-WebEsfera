@@ -304,8 +304,11 @@ describe('administradores', () => {
     expect(await admins.usarPasso(parcial, 200)).toBe(true);
     expect(await admins.usarPasso(parcial, 200)).toBe(false);
     expect(await admins.usarPasso(parcial, 199)).toBe(false);
-    expect(await admins.usarCodigoDeRecuperacao(parcial, hex('RECUPERA'), AGORA)).toBe(true);
-    expect(await admins.usarCodigoDeRecuperacao(parcial, hex('RECUPERA'), AGORA)).toBe(false);
+    const outra = await criarSessaoDeAdminDeTeste(id, 'segundo_fator');
+    expect(await admins.usarPasso(outra, 200)).toBe(false);
+    expect(await admins.usarCodigoDeRecuperacao(outra, hex('RECUPERA'), AGORA)).toBe(true);
+    const terceira = await criarSessaoDeAdminDeTeste(id, 'segundo_fator');
+    expect(await admins.usarCodigoDeRecuperacao(terceira, hex('RECUPERA'), AGORA)).toBe(false);
   });
 
   it('admin inativo não é encontrado nem abre sessão, e a sessão do admin não traz restaurante', async () => {
@@ -315,7 +318,7 @@ describe('administradores', () => {
     const base = {
       publico: 'admin',
       restauranteId: null,
-      nivel: 'completa',
+      nivel: 'segundo_fator',
       agora: AGORA,
       expiraEm: depois(30),
     } as const;
@@ -324,6 +327,14 @@ describe('administradores', () => {
     expect(await sessoes.criar({ ...base, hashId: hex(`i${sufixoUnico()}`), titularId: inativo.id })).toBe(
       false,
     );
+    expect(
+      await sessoes.criar({
+        ...base,
+        nivel: 'completa',
+        hashId: hex(`c${sufixoUnico()}`),
+        titularId: ativo.id,
+      }),
+    ).toBe(false);
     const hashId = hex(`a${sufixoUnico()}`);
     expect(await sessoes.criar({ ...base, hashId, titularId: ativo.id })).toBe(true);
     expect(await sessoes.buscar(hashId)).toMatchObject({
