@@ -231,7 +231,12 @@ describe('admin mínimo pela API', () => {
     const admin = await adminLogado();
     const { criado } = await criarPeloAdmin(admin);
     const financeiro = await admin.pedir('GET', rotaCom(ROTAS.financeiro, { slug: criado.slug }));
-    expect(financeiro.json()).toEqual({ situacaoDoRestaurante: 'teste', assinatura: null, cobrancas: [] });
+    expect(financeiro.json()).toEqual({
+      situacaoDoRestaurante: 'teste',
+      assinatura: null,
+      cobrancas: [],
+      pagosAposCancelamento: [],
+    });
     const visao = (await admin.pedir('GET', ROTAS.visaoGeral)).json<RespostaVisaoGeral>();
     expect(visao.porSituacao.teste).toBeGreaterThanOrEqual(1);
     expect(visao).toHaveProperty('linkDoSentry');

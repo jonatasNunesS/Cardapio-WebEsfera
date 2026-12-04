@@ -4,6 +4,7 @@ import type { Transacao } from '../../banco.ts';
 import {
   assinaturas,
   assinaturasEmCriacao,
+  pagosAposCancelamento,
   auditoria,
   caixaSaida,
   chamados,
@@ -268,6 +269,19 @@ export const FABRICAS: readonly Fabrica[] = [
         mpCobrancaId: `fabrica-${sufixoUnico()}`,
         valorCentavos: 9900,
         situacao: 'agendada',
+        venceEm: new Date(),
+      });
+    },
+  },
+  {
+    tabela: 'pagos_apos_cancelamento',
+    colunaDoRestaurante: 'restaurante_id',
+    async criar(transacao, restauranteId) {
+      await transacao.insert(pagosAposCancelamento).values({
+        restauranteId,
+        assinaturaId: await criarAssinatura(transacao, restauranteId),
+        mpCobrancaId: `fabrica-${sufixoUnico()}`,
+        valorCentavos: 9900,
         venceEm: new Date(),
       });
     },

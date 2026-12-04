@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -6,9 +7,8 @@ import { abrirBanco, consultarComoAdmin, criarRestauranteDeTeste, sufixoUnico } 
 
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$ZmFicmljYQ$ZmFicmljYQ';
 
-// Funções privilegiadas da migração 0017: docs/adr/0018-tempo-real-fila-e-admin.md
+// Funções privilegiadas das migrações 0017 e 0022: docs/adr/0018-tempo-real-fila-e-admin.md
 const FUNCOES = [
-  'app.admin_valido',
   'app.admin_listar_restaurantes',
   'app.admin_resolver_restaurante',
   'app.admin_criar_restaurante',
@@ -20,6 +20,18 @@ const FUNCOES = [
 let banco: AcessoAoBanco;
 let restaurante = { id: '', slug: '' };
 const naoAdmins: Record<string, string> = {};
+let sessaoValida = '';
+
+async function sessaoDeAdmin(administradorId: string, nivel: string, publico = 'admin', revogada = false) {
+  const hash = createHash('sha256').update(randomBytes(32)).digest('hex');
+  const titular = publico === 'admin' ? 'administrador_id' : 'usuario_id';
+  await consultarComoAdmin(
+    `INSERT INTO sessoes (hash_id, publico, ${titular}, nivel, criada_em, ultimo_uso_em, expira_em, revogada_em)
+     VALUES ($1, $2, $3, $4, now(), now(), now() + interval '1 hour', CASE WHEN $5 THEN now() END)`,
+    [hash, publico, administradorId, nivel, revogada],
+  );
+  return hash;
+}
 
 async function novoAdmin(segredo: string | null, ativo: boolean) {
   const [linha] = await consultarComoAdmin<{ id: string }>(
@@ -41,9 +53,15 @@ beforeAll(async () => {
     "INSERT INTO vinculos (restaurante_id, usuario_id, papel) VALUES ($1, $2, 'dono')",
     [restaurante.id, dono[0]?.id],
   );
-  naoAdmins.inexistente = uuidv7();
-  naoAdmins['sem segundo fator'] = await novoAdmin(null, true);
-  naoAdmins.inativo = await novoAdmin('cifrado', false);
+  const valido = await novoAdmin('cifrado', true);
+  sessaoValida = await sessaoDeAdmin(valido, 'completa');
+  naoAdmins['id de admin válido no lugar da sessão'] = valido;
+  naoAdmins['sessão inexistente'] = createHash('sha256').update(uuidv7()).digest('hex');
+  naoAdmins['sessão revogada'] = await sessaoDeAdmin(valido, 'completa', 'admin', true);
+  naoAdmins['sessão ainda no segundo fator'] = await sessaoDeAdmin(valido, 'segundo_fator');
+  naoAdmins['sessão do painel'] = await sessaoDeAdmin(dono[0]?.id ?? '', 'completa', 'painel');
+  naoAdmins['admin sem segundo fator'] = await sessaoDeAdmin(await novoAdmin(null, true), 'completa');
+  naoAdmins['admin inativo'] = await sessaoDeAdmin(await novoAdmin('cifrado', false), 'completa');
 });
 
 afterAll(async () => {
@@ -51,7 +69,7 @@ afterAll(async () => {
 });
 
 describe('funções privilegiadas do admin', () => {
-  it('as 7 são SECURITY DEFINER, com search_path fixo e sem EXECUTE para PUBLIC', async () => {
+  it('as 6 são SECURITY DEFINER, com search_path fixo e sem EXECUTE para PUBLIC', async () => {
     const linhas = await consultarComoAdmin<{
       nome: string;
       definer: boolean;
@@ -74,13 +92,14 @@ describe('funções privilegiadas do admin', () => {
     }
   });
 
-  describe.each(['inexistente', 'sem segundo fator', 'inativo'])('com admin %s', (caso) => {
+  describe.each(Object.keys(naoAdminsEsperados()))('com %s', (caso) => {
     const admin = () => naoAdmins[caso] ?? '';
 
-    it('admin_valido diz não; listar, resolver, indicadores e dono do restaurante voltam vazios', async () => {
+    it('listar, resolver, indicadores, mesas e dono do restaurante voltam vazios', async () => {
       const lido = await banco.semRestaurante('teste', async (transacao) => ({
-        valido: (await transacao.execute<{ v: boolean }>(sql`SELECT app.admin_valido(${admin()}) AS v`))
-          .rows[0]?.v,
+        mesas: (
+          await transacao.execute(sql`SELECT * FROM app.admin_listar_mesas(${admin()}, ${restaurante.slug})`)
+        ).rows,
         lista: (await transacao.execute(sql`SELECT * FROM app.admin_listar_restaurantes(${admin()})`)).rows,
         id: (
           await transacao.execute<{ id: string | null }>(
@@ -95,7 +114,7 @@ describe('funções privilegiadas do admin', () => {
         async (transacao) =>
           (await transacao.execute(sql`SELECT * FROM app.admin_dono_do_restaurante(${admin()})`)).rows,
       );
-      expect(lido).toEqual({ valido: false, lista: [], id: null, indicadores: [] });
+      expect(lido).toEqual({ mesas: [], lista: [], id: null, indicadores: [] });
       expect(dono).toEqual([]);
     });
 
@@ -130,8 +149,22 @@ describe('funções privilegiadas do admin', () => {
     expect(aceito).toBe(false);
   });
 
+  it('com a sessão completa do admin, lista e resolve', async () => {
+    const lido = await banco.semRestaurante('teste', async (transacao) => ({
+      lista: (await transacao.execute(sql`SELECT * FROM app.admin_listar_restaurantes(${sessaoValida})`)).rows
+        .length,
+      id: (
+        await transacao.execute<{ id: string | null }>(
+          sql`SELECT app.admin_resolver_restaurante(${sessaoValida}, ${restaurante.slug}) AS id`,
+        )
+      ).rows[0]?.id,
+    }));
+    expect(lido.lista).toBeGreaterThan(0);
+    expect(lido.id).toBe(restaurante.id);
+  });
+
   it('admin_dono_do_restaurante devolve só nome e e-mail, e só do restaurante do contexto', async () => {
-    const admin = await novoAdmin('cifrado', true);
+    const admin = sessaoValida;
     const outro = await criarRestauranteDeTeste(banco);
     const doContexto = await banco.comRestaurante(
       restaurante.id,
@@ -148,3 +181,15 @@ describe('funções privilegiadas do admin', () => {
     expect(doOutro).toEqual([]);
   });
 });
+
+function naoAdminsEsperados(): Record<string, true> {
+  return {
+    'id de admin válido no lugar da sessão': true,
+    'sessão inexistente': true,
+    'sessão revogada': true,
+    'sessão ainda no segundo fator': true,
+    'sessão do painel': true,
+    'admin sem segundo fator': true,
+    'admin inativo': true,
+  };
+}

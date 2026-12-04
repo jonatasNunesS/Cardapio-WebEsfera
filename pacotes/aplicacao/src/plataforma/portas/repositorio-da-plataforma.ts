@@ -3,6 +3,7 @@ import type { PersonalizacaoPublicada } from '../../personalizacao/portas/reposi
 
 export interface AcessoDoAdmin {
   readonly administradorId: string;
+  readonly hashSessao: string;
 }
 
 export interface RestauranteNaPlataforma {
@@ -40,6 +41,13 @@ export interface CobrancaNaPlataforma {
   readonly pagaEm: Date | null;
 }
 
+export interface PagoAposCancelamentoNaPlataforma {
+  readonly mpCobrancaId: string;
+  readonly valorCentavos: number;
+  readonly venceEm: Date;
+  readonly detectadoEm: Date;
+}
+
 export interface FinanceiroDoRestaurante {
   readonly situacaoDoRestaurante: SituacaoDoRestaurante;
   readonly assinatura: {
@@ -49,6 +57,7 @@ export interface FinanceiroDoRestaurante {
     readonly proximaCobrancaEm: Date | null;
   } | null;
   readonly cobrancas: readonly CobrancaNaPlataforma[];
+  readonly pagosAposCancelamento: readonly PagoAposCancelamentoNaPlataforma[];
 }
 
 export interface Indicadores {

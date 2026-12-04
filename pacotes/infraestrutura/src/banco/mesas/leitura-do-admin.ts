@@ -15,10 +15,10 @@ interface LinhaDoAdmin extends Record<string, unknown> {
 
 export function criarLeituraDeMesasDoAdmin(banco: AcessoAoBanco): LeituraDeMesasDoAdmin {
   return {
-    listar: (administradorId, slug) =>
+    listar: (hashSessao, slug) =>
       banco.semRestaurante('adminListarMesas', async (transacao) => {
         const { rows } = await transacao.execute<LinhaDoAdmin>(
-          sql`SELECT * FROM app.admin_listar_mesas(${administradorId}, ${slug})`,
+          sql`SELECT * FROM app.admin_listar_mesas(${hashSessao}, ${slug})`,
         );
         const [primeira] = rows;
         if (primeira === undefined) {

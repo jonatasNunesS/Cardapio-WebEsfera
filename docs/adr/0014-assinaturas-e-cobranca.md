@@ -306,6 +306,18 @@ Decisões:
   cookie. Sem o cookie, não há como ler o e-mail de ninguém. O teste 5 agora
   compara os argumentos e exige `search_path=pg_catalog, pg_temp`.
 
+### Pago após cancelamento (2026-12-03)
+
+Uma cobrança aprovada de uma assinatura que está `cancelada` aqui não muda a
+assinatura nem o restaurante. A decisão (`decidirSobreCancelada`) só grava a
+cobrança em `pagos_apos_cancelamento` (migração `0023`, chave única pelo ID
+da cobrança no Mercado Pago, então o segundo aviso não grava de novo) e o
+caso de uso alerta `PAGAMENTO_PAGO_APOS_CANCELAMENTO` no Sentry com o
+restaurante e os IDs do Mercado Pago, sem e-mail nem nome. Vale para o
+webhook e para a conciliação, que agora reconsulta também as cobranças das
+outras assinaturas do restaurante. Ativar ou estornar é decisão humana: o
+admin vê o caso na tela de cobrança e segue o runbook.
+
 ### Notificação de assinatura: a garantia é a conciliação
 
 A página de webhooks se contradiz: lista `subscription_preapproval` e

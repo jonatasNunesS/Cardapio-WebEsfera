@@ -5,6 +5,7 @@ import type { DependenciasDoProcessamentoDePagamento } from '../dependencias.ts'
 import type { EventoEmProcessamento } from '../portas/eventos-de-pagamento.ts';
 import type { GatewayPagamento } from '../portas/gateway-pagamento.ts';
 import type { MotivoDeSuspeita } from '../portas/eventos-de-pagamento.ts';
+import type { PagoAposCancelamento } from '../portas/repositorio-de-assinaturas.ts';
 import { divergenciaDaConsulta } from '../conferir-consulta.ts';
 
 export const TOPICOS_DE_PAGAMENTO = {
@@ -21,10 +22,11 @@ export type DesfechoDoPagamento =
   | 'referencia-invalida'
   | 'aplicado'
   | 'sem-mudanca'
-  | 'suspeito';
+  | 'suspeito'
+  | 'pago-apos-cancelamento';
 
 export type DesfechoDaAplicacao =
-  | { readonly tipo: 'aplicado' | 'sem-mudanca' | 'referencia-invalida' }
+  | { readonly tipo: 'aplicado' | 'sem-mudanca' | 'referencia-invalida' | 'pago-apos-cancelamento' }
   | { readonly tipo: 'suspeito'; readonly motivo: MotivoDeSuspeita };
 
 async function consultar(
@@ -44,7 +46,10 @@ async function consultar(
 }
 
 export async function aplicarConsulta(
-  dependencias: Pick<DependenciasDoProcessamentoDePagamento, 'assinaturas' | 'relogio' | 'contaRecebedora'>,
+  dependencias: Pick<
+    DependenciasDoProcessamentoDePagamento,
+    'assinaturas' | 'relogio' | 'contaRecebedora' | 'relator'
+  >,
   consulta: ConsultaConfirmada,
   casoDeUso: string,
 ): Promise<DesfechoDaAplicacao> {
@@ -52,7 +57,10 @@ export async function aplicarConsulta(
   if (!PADRAO_UUID.test(restauranteId)) {
     return { tipo: 'referencia-invalida' };
   }
-  const conferencia: { motivo: MotivoDeSuspeita | null } = { motivo: null };
+  const conferencia: { motivo: MotivoDeSuspeita | null; pagos: readonly PagoAposCancelamento[] } = {
+    motivo: null,
+    pagos: [],
+  };
   const desfecho = await dependencias.assinaturas.alterarComTrava(
     { restauranteId, mpAssinaturaId: consulta.assinatura.id },
     (estado) => {
@@ -60,9 +68,12 @@ export async function aplicarConsulta(
         estado.assinatura === null
           ? null
           : divergenciaDaConsulta(consulta, estado.assinatura.plano, dependencias.contaRecebedora);
-      return conferencia.motivo === null
-        ? decidirPelaConsulta(consulta, dependencias.relogio.agora())(estado)
-        : null;
+      if (conferencia.motivo !== null) {
+        return null;
+      }
+      const mudanca = decidirPelaConsulta(consulta, dependencias.relogio.agora())(estado);
+      conferencia.pagos = mudanca?.pagosAposCancelamento ?? [];
+      return mudanca;
     },
   );
   if (desfecho === 'assinatura-desconhecida') {
@@ -71,7 +82,28 @@ export async function aplicarConsulta(
   if (conferencia.motivo !== null) {
     return { tipo: 'suspeito', motivo: conferencia.motivo };
   }
+  if (desfecho === 'aplicada' && conferencia.pagos.length > 0) {
+    alertarPagoAposCancelamento(dependencias.relator, casoDeUso, restauranteId, conferencia.pagos);
+    return { tipo: 'pago-apos-cancelamento' };
+  }
   return { tipo: desfecho === 'aplicada' ? 'aplicado' : 'sem-mudanca' };
+}
+
+function alertarPagoAposCancelamento(
+  relator: DependenciasDoProcessamentoDePagamento['relator'],
+  casoDeUso: string,
+  restauranteId: string,
+  pagos: readonly PagoAposCancelamento[],
+): void {
+  for (const pago of pagos) {
+    relator.reportar(
+      new ErroAplicacao(CODIGOS.PAGAMENTO_PAGO_APOS_CANCELAMENTO, 'Pagamento de assinatura cancelada', {
+        modulo: 'cobranca',
+        casoDeUso,
+        dados: { restauranteId, mpAssinaturaId: pago.mpAssinaturaId, mpCobrancaId: pago.mpCobrancaId },
+      }),
+    );
+  }
 }
 
 // Só uma criação em aberto explica um ID que ainda não guardamos; fora disso, é suspeito.

@@ -6,7 +6,7 @@ import { criarRepositorioDeAdmins } from '../identidade/repositorio-de-admins.ts
 import { criarRepositorioDeContas } from '../identidade/repositorio-de-contas.ts';
 import { criarRepositorioDeSessoes } from '../identidade/repositorio-de-sessoes.ts';
 import { criarRepositorioDeRestaurantes } from '../restaurantes/repositorio-de-restaurantes.ts';
-import { abrirBanco, consultarComoAdmin, sufixoUnico } from './apoio.ts';
+import { abrirBanco, consultarComoAdmin, criarSessaoDeAdminDeTeste, sufixoUnico } from './apoio.ts';
 
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA';
 const AGORA = new Date('2026-10-22T20:00:00Z');
@@ -266,9 +266,11 @@ describe('administradores', () => {
       trocaDeSenhaObrigatoria: true,
       segundoFatorCadastrado: false,
     });
-    expect(await admins.iniciarCadastroDoSegundoFator(id, 'v1.pendente')).toBe(true);
+    const sessao = await criarSessaoDeAdminDeTeste(id, 'cadastro');
+    expect(await admins.iniciarCadastroDoSegundoFator(id, 'v1.pendente')).toBe(false);
+    expect(await admins.iniciarCadastroDoSegundoFator(sessao, 'v1.pendente')).toBe(true);
     const conclusao = {
-      administradorId: id,
+      hashSessao: sessao,
       passo: 100,
       hashSenha: HASH,
       hashesDeRecuperacao: [hex('A'), hex('B')],
@@ -276,12 +278,15 @@ describe('administradores', () => {
     };
     expect(await admins.concluirCadastroDoSegundoFator(conclusao)).toBe(true);
     expect(await admins.concluirCadastroDoSegundoFator(conclusao)).toBe(false);
-    expect(await admins.buscarSegundoFator(id)).toEqual({
+    expect(await admins.buscarSegundoFator(sessao)).toBeNull();
+    const parcial = await criarSessaoDeAdminDeTeste(id, 'segundo_fator');
+    expect(await admins.buscarSegundoFator(id)).toBeNull();
+    expect(await admins.buscarSegundoFator(parcial)).toEqual({
       segredoCifrado: 'v1.pendente',
       segredoPendenteCifrado: null,
       ultimoPasso: 100,
     });
-    expect(await admins.iniciarCadastroDoSegundoFator(id, 'v1.outro')).toBe(false);
+    expect(await admins.iniciarCadastroDoSegundoFator(parcial, 'v1.outro')).toBe(false);
   });
 
   it('o mesmo passo TOTP e o mesmo código de recuperação não valem duas vezes', async () => {
@@ -292,11 +297,15 @@ describe('administradores', () => {
       [id, hex('RECUPERA')],
     );
 
-    expect(await admins.usarPasso(id, 200)).toBe(true);
+    const parcial = await criarSessaoDeAdminDeTeste(id, 'segundo_fator');
+
     expect(await admins.usarPasso(id, 200)).toBe(false);
-    expect(await admins.usarPasso(id, 199)).toBe(false);
-    expect(await admins.usarCodigoDeRecuperacao(id, hex('RECUPERA'), AGORA)).toBe(true);
     expect(await admins.usarCodigoDeRecuperacao(id, hex('RECUPERA'), AGORA)).toBe(false);
+    expect(await admins.usarPasso(parcial, 200)).toBe(true);
+    expect(await admins.usarPasso(parcial, 200)).toBe(false);
+    expect(await admins.usarPasso(parcial, 199)).toBe(false);
+    expect(await admins.usarCodigoDeRecuperacao(parcial, hex('RECUPERA'), AGORA)).toBe(true);
+    expect(await admins.usarCodigoDeRecuperacao(parcial, hex('RECUPERA'), AGORA)).toBe(false);
   });
 
   it('admin inativo não é encontrado nem abre sessão, e a sessão do admin não traz restaurante', async () => {

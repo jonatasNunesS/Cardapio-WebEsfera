@@ -5,7 +5,13 @@ import { ABANDONAR_CRIACAO_APOS_MS, resolverCriacoesEmAberto } from '../resolver
 import { aplicarConsulta, alertarSuspeita } from './processar-evento-pagamento.ts';
 
 export type DesfechoDaConciliacao =
-  'sem-assinatura' | 'recurso-inexistente' | 'referencia-invalida' | 'aplicado' | 'sem-mudanca' | 'suspeito';
+  | 'sem-assinatura'
+  | 'recurso-inexistente'
+  | 'referencia-invalida'
+  | 'aplicado'
+  | 'sem-mudanca'
+  | 'suspeito'
+  | 'pago-apos-cancelamento';
 
 export async function conciliarAssinatura(
   dependencias: Omit<DependenciasDoProcessamentoDePagamento, 'eventos'>,
@@ -41,15 +47,24 @@ export async function conciliarAssinatura(
 
 export const ASSINATURAS_CONFERIDAS = 5;
 
+// As anteriores também são reconsultadas: pagamento depois do cancelamento e duas autorizadas.
 async function alertarSeHouverDuasAutorizadas(
   dependencias: Omit<DependenciasDoProcessamentoDePagamento, 'eventos'>,
   restauranteId: string,
   atual: AssinaturaNoProvedor,
 ): Promise<void> {
   const ids = await dependencias.assinaturas.idsNoProvedor(restauranteId, ASSINATURAS_CONFERIDAS);
-  const outras = await Promise.all(
-    ids.filter((id) => id !== atual.id).map((id) => dependencias.gateway.consultarAssinatura(id)),
-  );
+  const outras: (AssinaturaNoProvedor | null)[] = [];
+  for (const id of ids.filter((item) => item !== atual.id)) {
+    const [assinatura, cobrancas] = await Promise.all([
+      dependencias.gateway.consultarAssinatura(id),
+      dependencias.gateway.listarCobrancas(id),
+    ]);
+    outras.push(assinatura);
+    if (assinatura?.referenciaExterna === restauranteId) {
+      await aplicarConsulta(dependencias, { assinatura, cobrancas }, 'conciliarAssinatura');
+    }
+  }
   const autorizadas = [atual, ...outras]
     .filter((item) => item?.situacao === 'autorizada' && item.referenciaExterna === restauranteId)
     .map((item) => item?.id ?? '')

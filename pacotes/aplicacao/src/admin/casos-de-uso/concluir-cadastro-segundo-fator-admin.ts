@@ -27,6 +27,7 @@ export interface DependenciasDeConcluirCadastro {
 
 export interface EntradaDeConcluirCadastro {
   readonly administradorId: string;
+  readonly hashSessao: string;
   readonly codigo: string;
   readonly senhaNova: string;
 }
@@ -51,7 +52,7 @@ async function passoDoCodigoPendente(
   entrada: EntradaDeConcluirCadastro,
   agora: Date,
 ): Promise<number | null> {
-  const guardado = await dependencias.admins.buscarSegundoFator(entrada.administradorId);
+  const guardado = await dependencias.admins.buscarSegundoFator(entrada.hashSessao);
   if (guardado?.segredoPendenteCifrado == null) {
     return null;
   }
@@ -74,7 +75,7 @@ export async function concluirCadastroSegundoFatorAdmin(
   }
   const codigos = dependencias.recuperacao.gerar(QUANTIDADE_DE_CODIGOS_DE_RECUPERACAO);
   const concluido = await dependencias.admins.concluirCadastroDoSegundoFator({
-    administradorId: entrada.administradorId,
+    hashSessao: entrada.hashSessao,
     passo,
     hashSenha: hashSenha.valor,
     hashesDeRecuperacao: codigos.map((codigo) =>
