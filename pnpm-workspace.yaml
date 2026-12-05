@@ -11,7 +11,7 @@ allowBuilds:
   msgpackr-extract: false
 
 overrides:
-  cross-spawn: 7.1.0
+  cross-spawn: 7.1.1
   handlebars: 4.7.10
   ws: 8.23.0
 
