@@ -19,4 +19,13 @@ describe('painel de filas composto', () => {
     expect(exibido).toContain(dados.restauranteId);
     await painel.encerrar();
   });
+
+  it('todas as filas ficam em modo só leitura, sem reprocessar pelo painel', async () => {
+    const painel = comporPainelDeFilas('redis://127.0.0.1:1', relatorMudo);
+    expect(
+      painel.opcoes.adaptadores.map((adaptador) => [adaptador.readOnlyMode, adaptador.allowRetries]),
+    ).toEqual(NOMES_DAS_FILAS.map(() => [true, false]));
+    expect(painel.filas.map((fila) => fila.name)).toEqual([...NOMES_DAS_FILAS]);
+    await painel.encerrar();
+  });
 });

@@ -8,6 +8,7 @@ import type { OpcoesDoPainelDeFilas } from '../rotas/filas.ts';
 
 export interface PainelDeFilasComposto {
   readonly opcoes: Pick<OpcoesDoPainelDeFilas, 'adaptadores' | 'aoFalhar'>;
+  readonly filas: readonly ReturnType<typeof criarFila>[];
   encerrar(): Promise<void>;
 }
 
@@ -15,12 +16,13 @@ export function comporPainelDeFilas(url: string, relator: RelatorDeErros): Paine
   const conexao = criarRedis(url, relator, { connectionName: 'painel-de-filas', enableOfflineQueue: false });
   const filas = NOMES_DAS_FILAS.map((nome) => criarFila(nome, { conexao, relator }));
   const adaptadores = filas.map((fila) => {
-    const adaptador = new BullMQAdapter(fila, { allowRetries: true, readOnlyMode: false });
+    const adaptador = new BullMQAdapter(fila, { allowRetries: false, readOnlyMode: true });
     adaptador.setFormatter('data', limparValor);
     adaptador.setFormatter('returnValue', limparValor);
     return adaptador;
   });
   return {
+    filas,
     opcoes: {
       adaptadores,
       aoFalhar: (erro) => {

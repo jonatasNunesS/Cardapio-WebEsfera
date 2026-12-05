@@ -524,34 +524,37 @@ describe('painel de filas (Bull Board)', () => {
     expect((await navegador.pedir('GET', ROTAS_DO_ADMIN.filas)).statusCode).toBe(401);
   });
 
-  it('admin com segundo fator vê o painel; ação de escrita exige a origem do próprio admin', async () => {
+  it('admin com segundo fator vê o painel de filas, que recusa toda escrita, mesmo da própria origem', async () => {
     const { admin } = await adminCompleto();
 
     const pagina = await admin.pedir('GET', ROTAS_DO_ADMIN.filas);
     const filas = await admin.pedir('GET', `${ROTAS_DO_ADMIN.filas}/api/queues`);
-    const semOrigem = await admin.pedir('PUT', `${ROTAS_DO_ADMIN.filas}/api/queues/rotinas/pause`);
-    const outraOrigem = await admin.pedir(
-      'PUT',
-      `${ROTAS_DO_ADMIN.filas}/api/queues/rotinas/pause`,
-      undefined,
-      {
-        origin: 'https://atacante.exemplo',
-      },
-    );
-    const mesmaOrigem = await admin.pedir(
-      'PUT',
-      `${ROTAS_DO_ADMIN.filas}/api/queues/rotinas/pause`,
-      undefined,
-      {
-        origin: `https://${HOSTS.admin}`,
-      },
+    const escritas = await Promise.all(
+      (
+        [
+          ['PUT', 'rotinas/pause'],
+          ['PUT', 'rotinas/retry/failed'],
+          ['PUT', 'rotinas/clean/failed'],
+          ['POST', 'rotinas/add'],
+        ] as const
+      ).map(([metodo, caminho]) =>
+        admin.pedir(
+          metodo,
+          `${ROTAS_DO_ADMIN.filas}/api/queues/${caminho}`,
+          { nome: 'x' },
+          {
+            origin: `https://${HOSTS.admin}`,
+          },
+        ),
+      ),
     );
 
     expect(pagina.statusCode).toBe(200);
     expect(pagina.headers['content-type']).toMatch(/text\/html/);
     expect(filas.statusCode).toBe(200);
-    expect(semOrigem.statusCode).toBe(403);
-    expect(outraOrigem.json()).toMatchObject({ codigo: 'FILAS_PAINEL_ORIGEM_RECUSADA' });
-    expect(mesmaOrigem.statusCode).not.toBe(403);
+    for (const escrita of escritas) {
+      expect(escrita.statusCode).toBe(403);
+      expect(escrita.json()).toMatchObject({ codigo: 'FILAS_PAINEL_SOMENTE_LEITURA' });
+    }
   });
 });
