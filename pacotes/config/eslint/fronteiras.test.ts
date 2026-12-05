@@ -33,6 +33,23 @@ describe('fronteiras entre camadas', () => {
     expect(violacoes).toHaveLength(1);
   });
 
+  it.each(['pacotes/dominio/src/fixture-fronteira.ts', 'apps/painel/src/fixture-fronteira.tsx'])(
+    'aceita %s importando as regras de cor',
+    async (arquivo) => {
+      const violacoes = await violacoesDeFronteira(arquivo, "export * from '@cardapio/regras-de-cor';\n");
+      expect(violacoes).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['pacotes/regras-de-cor/src/fixture-fronteira.ts', '@cardapio/dominio'],
+    ['pacotes/regras-de-cor/src/fixture-fronteira.ts', 'zod'],
+    ['pacotes/aplicacao/src/fixture-fronteira.ts', '@cardapio/regras-de-cor'],
+  ])('recusa %s importando %s', async (arquivo, modulo) => {
+    const violacoes = await violacoesDeFronteira(arquivo, `export * from '${modulo}';\n`);
+    expect(violacoes).toHaveLength(1);
+  });
+
   it('aceita a composicao da API importando infraestrutura', async () => {
     const violacoes = await violacoesDeFronteira(
       'apps/api/src/composicao/fixture-fronteira.ts',

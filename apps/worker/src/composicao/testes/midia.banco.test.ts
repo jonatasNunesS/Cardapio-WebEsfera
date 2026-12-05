@@ -27,7 +27,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { esquemaAmbienteWorker } from '../../ambiente.ts';
-import { dependenciasDoProcessamento, processadoresDaMidia } from '../midia.ts';
+import { dependenciasDoProcessamento, processadoresDaMidia, ROTEAMENTO_DA_MIDIA } from '../midia.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -264,6 +264,33 @@ describe('mídia no worker (Postgres, Garage e FFmpeg reais)', { timeout: 120_00
     expect(
       await armazenamento.consultar('originais', `r/${acesso.restauranteId}/midias/${nova}/original`),
     ).not.toBeNull();
+  });
+
+  it('a logo substituída vai para a limpeza 7 dias depois, e a limpeza apaga do armazenamento', async () => {
+    expect(ROTEAMENTO_DA_MIDIA.MidiaSubstituida).toEqual([
+      { nome: 'descartar-midia', atrasoMs: 7 * 24 * 60 * 60 * 1000 },
+    ]);
+    expect(ROTEAMENTO_DA_MIDIA.MidiaDescartada).toEqual(['descartar-midia']);
+    const { acesso, pratoId } = await pratoNovo();
+    const antiga = await enviar(acesso, pratoId, amostras.foto, 'image/jpeg');
+    await processar(acesso.restauranteId, antiga);
+    await comoAdmin(
+      `INSERT INTO caixa_saida (restaurante_id, tipo_evento, carga)
+       VALUES ($1, 'MidiaSubstituida', jsonb_build_object('versao', 1, 'midiaId', $2::uuid))`,
+      [acesso.restauranteId, antiga],
+    );
+    await comoAdmin('UPDATE midias SET descartada_em = now() WHERE id = $1', [antiga]);
+    const descartar = processadoresDaMidia(dependencias)['descartar-midia'];
+
+    const apagados = await descartar?.({
+      nome: 'descartar-midia',
+      dados: await jobDoEvento(acesso.restauranteId, 'MidiaSubstituida', antiga),
+    });
+
+    expect(apagados).toBe(9);
+    expect(
+      await armazenamento.consultar('publica', `r/${acesso.restauranteId}/midias/${antiga}/imagem-320.webp`),
+    ).toBeNull();
   });
 
   it('apagar o original (7 dias depois) mantém os derivados', async () => {

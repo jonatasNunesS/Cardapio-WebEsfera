@@ -16,6 +16,7 @@ const elementos = [
   { type: 'composicao', pattern: 'apps/{api,worker}/src/composicao/**', partialMatch: false },
   { type: 'app-servidor', pattern: 'apps/{api,worker}/**', partialMatch: false },
   { type: 'app-web', pattern: 'apps/{cardapio,painel,admin}/**', partialMatch: false },
+  { type: 'regras-de-cor', pattern: 'pacotes/regras-de-cor/**', partialMatch: false },
   { type: 'dominio', pattern: 'pacotes/dominio/**', partialMatch: false },
   { type: 'aplicacao', pattern: 'pacotes/aplicacao/**', partialMatch: false },
   { type: 'banco', pattern: 'pacotes/infraestrutura/src/banco/**', partialMatch: false },
@@ -36,6 +37,7 @@ function permitir(origem: string | readonly string[], destinos: readonly string[
 }
 
 const politicasDeFronteira = [
+  permitir('dominio', ['regras-de-cor'], false),
   permitir('aplicacao', ['dominio'], false),
   permitir('infraestrutura', ['banco', 'aplicacao', 'dominio', 'config', 'contratos'], true),
   permitir('banco', ['aplicacao', 'dominio', 'config'], true),
@@ -51,7 +53,7 @@ const politicasDeFronteira = [
     ['app-servidor', 'aplicacao', 'contratos', 'observabilidade', 'config', 'infraestrutura'],
     true,
   ),
-  permitir('app-web', ['contratos', 'ui', 'config'], true),
+  permitir('app-web', ['contratos', 'ui', 'config', 'regras-de-cor'], true),
   {
     from: { element: { type: 'app-web' } },
     allow: {
@@ -64,6 +66,7 @@ const politicasDeFronteira = [
     from: {
       element: {
         type: [
+          'regras-de-cor',
           'dominio',
           'aplicacao',
           'infraestrutura',
@@ -87,7 +90,10 @@ const politicasDeFronteira = [
       'O driver do Postgres e o Drizzle só entram por pacotes/infraestrutura/src/banco (docs/adr/0006-banco-e-isolamento.md).',
   },
   {
-    from: { element: { type: ['dominio', 'aplicacao', 'ui'] }, file: { categories: 'teste' } },
+    from: {
+      element: { type: ['regras-de-cor', 'dominio', 'aplicacao', 'ui'] },
+      file: { categories: 'teste' },
+    },
     allow: { to: { element: { type: 'contratos' } } },
   },
   {

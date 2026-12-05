@@ -7,6 +7,8 @@ export type { DependenciasDeExpirarSessoesMesa } from './casos-de-uso/expirar-se
 export { LOTE_DA_CAIXA_DE_SAIDA, publicarCaixaDeSaida } from './casos-de-uso/publicar-caixa-de-saida.ts';
 export type {
   DependenciasDePublicarCaixaDeSaida,
+  DestinoAtrasado,
+  DestinoDoEvento,
   RoteamentoDeEventos,
 } from './casos-de-uso/publicar-caixa-de-saida.ts';
 export type { CaixaDeSaida, ResumoDaPublicacao } from './portas/caixa-de-saida.ts';

@@ -104,7 +104,7 @@ async function descartarSubstituidas(
       RETURNING restaurante_id, id
     )
     INSERT INTO caixa_saida (restaurante_id, tipo_evento, carga)
-    SELECT restaurante_id, 'MidiaDescartada', jsonb_build_object('versao', 1, 'midiaId', id) FROM descartadas`);
+    SELECT restaurante_id, 'MidiaSubstituida', jsonb_build_object('versao', 1, 'midiaId', id) FROM descartadas`);
 }
 
 async function gravar(transacao: Transacao, dados: PersonalizacaoEditavel): Promise<void> {

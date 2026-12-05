@@ -10,7 +10,7 @@ const envelope = {
   restauranteId: z.uuid().optional(),
 };
 
-function vindoDoEvento<T extends 'MidiaEnviada' | 'MidiaDescartada'>(tipo: T) {
+function vindoDoEvento<T extends 'MidiaEnviada' | 'MidiaDescartada' | 'MidiaSubstituida'>(tipo: T) {
   return z.strictObject({ ...envelope, eventoId: z.uuid(), tipo: z.literal(tipo), carga: EVENTOS[tipo] });
 }
 
@@ -51,7 +51,13 @@ export const JOBS = {
   'publicar-caixa-saida': { fila: 'caixa-saida', esquema: z.strictObject({ ...envelope }) },
   'expirar-sessoes-mesa': { fila: 'rotinas', esquema: z.strictObject({ ...envelope }) },
   'processar-midia': { fila: 'midia', esquema: vindoDoEvento('MidiaEnviada') },
-  'descartar-midia': { fila: 'midia', esquema: vindoDoEvento('MidiaDescartada') },
+  'descartar-midia': {
+    fila: 'midia',
+    esquema: z.discriminatedUnion('tipo', [
+      vindoDoEvento('MidiaDescartada'),
+      vindoDoEvento('MidiaSubstituida'),
+    ]),
+  },
   'apagar-original-midia': { fila: 'midia', esquema: z.strictObject({ ...envelope, midiaId: z.uuid() }) },
   'processar-evento-pagamento': {
     fila: 'pagamentos',

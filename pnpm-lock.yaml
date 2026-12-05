@@ -398,6 +398,9 @@ importers:
       '@cardapio/observabilidade':
         specifier: workspace:*
         version: link:../../pacotes/observabilidade
+      '@cardapio/regras-de-cor':
+        specifier: workspace:*
+        version: link:../../pacotes/regras-de-cor
       '@cardapio/ui':
         specifier: workspace:*
         version: link:../../pacotes/ui
@@ -481,6 +484,10 @@ importers:
         version: 4.6.7
 
   pacotes/dominio:
+    dependencies:
+      '@cardapio/regras-de-cor':
+        specifier: workspace:*
+        version: link:../regras-de-cor
     devDependencies:
       '@cardapio/contratos':
         specifier: workspace:*
@@ -592,6 +599,8 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+
+  pacotes/regras-de-cor: {}
 
   pacotes/ui:
     dependencies:

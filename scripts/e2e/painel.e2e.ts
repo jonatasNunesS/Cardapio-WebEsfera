@@ -33,6 +33,7 @@ test('dono cria a conta, o restaurante e publica a cor sugerida depois da reprov
   await expect(pagina.getByRole('heading', { level: 1, name: 'Personalização' })).toBeVisible();
   const cor = pagina.getByLabel('Cor em hexadecimal');
   await cor.fill('#E0B000');
+  await expect(pagina.getByText('Sugestão: #A88400')).toBeVisible();
   await pagina.getByRole('button', { name: 'Publicar no cardápio' }).click();
 
   await expect(cor).toHaveAttribute('aria-invalid', 'true');

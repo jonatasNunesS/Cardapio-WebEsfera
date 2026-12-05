@@ -11,5 +11,8 @@
   },
   "devDependencies": {
     "@cardapio/contratos": "workspace:*"
+  },
+  "dependencies": {
+    "@cardapio/regras-de-cor": "workspace:*"
   }
 }

@@ -1,11 +1,13 @@
 import {
   apagarOriginalDaMidia,
+  ATRASO_DA_REMOCAO_MS,
   descartarMidia,
   processarMidia,
   registrarFalhaDoProcessamento,
   type DependenciasDoProcessamento,
   type FilaDeJobs,
   type PedidoDeProcessamento,
+  type RoteamentoDeEventos,
 } from '@cardapio/aplicacao';
 import { JOBS } from '@cardapio/contratos';
 import {
@@ -22,7 +24,8 @@ import type { AmbienteWorker } from '../ambiente.ts';
 export const ROTEAMENTO_DA_MIDIA = {
   MidiaEnviada: ['processar-midia'],
   MidiaDescartada: ['descartar-midia'],
-} as const;
+  MidiaSubstituida: [{ nome: 'descartar-midia', atrasoMs: ATRASO_DA_REMOCAO_MS }],
+} as const satisfies RoteamentoDeEventos;
 
 export interface MidiaDoWorker {
   readonly processadores: Readonly<Record<string, Processador>>;

@@ -19,6 +19,10 @@ export const EVENTOS = {
     versao: z.literal(1),
     midiaId: z.uuid(),
   }),
+  MidiaSubstituida: z.strictObject({
+    versao: z.literal(1),
+    midiaId: z.uuid(),
+  }),
   PedidoCriado: z.strictObject({
     versao: z.literal(1),
     pedidoId: z.uuid(),
