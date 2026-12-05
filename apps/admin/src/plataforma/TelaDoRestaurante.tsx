@@ -1,6 +1,7 @@
 import {
   rotaCom,
   ROTAS_DA_PLATAFORMA as ROTAS,
+  type RespostaDetalheDoRestaurante,
   type RespostaFinanceiroDoRestaurante,
 } from '@cardapio/contratos';
 import { Aviso, Botao, CampoTexto, Esqueleto, formatarReais, Tabela } from '@cardapio/ui';
@@ -8,17 +9,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api.ts';
-import {
-  CHAVE_DA_VISAO_GERAL,
-  CHAVE_DOS_RESTAURANTES,
-  NOMES_DAS_SITUACOES,
-  useRestaurantes,
-} from './api-da-plataforma.ts';
+import { CHAVE_DA_PLATAFORMA, dia, horario, NOMES_DAS_ACOES, useDetalhe } from './api-da-gestao.ts';
+import { CHAVE_DA_VISAO_GERAL, NOMES_DAS_SITUACOES } from './api-da-plataforma.ts';
+import { Suporte } from './Suporte.tsx';
+import { TrocaDeSlug } from './TrocaDeSlug.tsx';
 import { ConviteEnviado } from './ConviteEnviado.tsx';
 import { LinkDoConviteReserva } from './LinkDoConviteReserva.tsx';
 import estilos from './Plataforma.module.css';
-
-const dia = (iso: string | null) => (iso === null ? '' : new Date(iso).toLocaleDateString('pt-BR'));
 
 function Financeiro({ slug }: { readonly slug: string }) {
   const consulta = useQuery({
@@ -107,7 +104,7 @@ function Suspensao({ slug, suspenso }: { readonly slug: string; readonly suspens
         setErro(resposta.ok ? null : resposta.problema.detail);
         if (resposta.ok) {
           setMotivo('');
-          void consultas.invalidateQueries({ queryKey: CHAVE_DOS_RESTAURANTES });
+          void consultas.invalidateQueries({ queryKey: CHAVE_DA_PLATAFORMA });
           void consultas.invalidateQueries({ queryKey: CHAVE_DA_VISAO_GERAL });
         }
       });
@@ -163,23 +160,75 @@ function NovoConvite({ slug }: { readonly slug: string }) {
   );
 }
 
+function Auditoria({ linhas }: { readonly linhas: RespostaDetalheDoRestaurante['auditoria'] }) {
+  return (
+    <section aria-labelledby="titulo-auditoria" className={estilos.secao}>
+      <h2 id="titulo-auditoria">Auditoria</h2>
+      <Tabela
+        legenda="Ações do admin neste restaurante"
+        linhas={linhas}
+        chaveDaLinha={(linha) => `${linha.criadoEm}-${linha.acao}`}
+        mensagemVazia="Nenhuma ação registrada."
+        colunas={[
+          { chave: 'quando', titulo: 'Quando', celula: (linha) => horario(linha.criadoEm) },
+          { chave: 'acao', titulo: 'Ação', celula: (linha) => NOMES_DAS_ACOES[linha.acao] ?? linha.acao },
+          { chave: 'motivo', titulo: 'Motivo', celula: (linha) => linha.motivo ?? '' },
+        ]}
+      />
+    </section>
+  );
+}
+
+const NOMES_DO_USO: readonly (readonly [keyof RespostaDetalheDoRestaurante['uso'], string])[] = [
+  ['mesasAtivas', 'Mesas ativas'],
+  ['pratosPublicados', 'Pratos publicados'],
+  ['pedidos30Dias', 'Pedidos em 30 dias'],
+  ['midiasComFalha', 'Mídias com falha'],
+];
+
+function Resumo({ detalhe }: { readonly detalhe: RespostaDetalheDoRestaurante }) {
+  return (
+    <>
+      <p>
+        Situação: {NOMES_DAS_SITUACOES[detalhe.situacao] ?? detalhe.situacao}
+        {detalhe.diasDeTeste === null ? '' : ` (${String(detalhe.diasDeTeste)} dias de teste)`}
+      </p>
+      <dl className={estilos.indicadores}>
+        <div>
+          <dt>Criado em</dt>
+          <dd>{dia(detalhe.criadoEm)}</dd>
+        </div>
+        {NOMES_DO_USO.map(([chave, nome]) => (
+          <div key={chave}>
+            <dt>{nome}</dt>
+            <dd>{detalhe.uso[chave]}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
 export function TelaDoRestaurante() {
   const { slug = '' } = useParams();
-  const lista = useRestaurantes();
-  const restaurante =
-    lista.data?.ok === true ? lista.data.dados.restaurantes.find((item) => item.slug === slug) : undefined;
+  const consulta = useDetalhe(slug);
+  const detalhe = consulta.data?.ok === true ? consulta.data.dados : undefined;
   return (
     <main className={estilos.pagina}>
       <Link to="/restaurantes">Voltar aos restaurantes</Link>
-      <h1>{restaurante?.nome ?? slug}</h1>
-      {restaurante === undefined ? (
+      <h1>{detalhe?.nome ?? slug}</h1>
+      {consulta.data?.ok === false ? <Aviso tipo="erro">{consulta.data.problema.detail}</Aviso> : null}
+      {detalhe === undefined ? (
         <Esqueleto rotulo="Carregando o restaurante" />
       ) : (
         <>
-          <p>Situação: {NOMES_DAS_SITUACOES[restaurante.situacao] ?? restaurante.situacao}</p>
-          <Suspensao slug={slug} suspenso={restaurante.situacao === 'suspenso'} />
+          <Resumo detalhe={detalhe} />
+          <Suporte slug={slug} suporteAte={detalhe.suporteAte} />
+          <Suspensao slug={slug} suspenso={detalhe.situacao === 'suspenso'} />
           <NovoConvite slug={slug} />
+          <TrocaDeSlug slug={slug} anteriores={detalhe.slugsAnteriores} />
           <Financeiro slug={slug} />
+          <Auditoria linhas={detalhe.auditoria} />
         </>
       )}
     </main>

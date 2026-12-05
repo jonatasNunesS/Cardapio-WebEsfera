@@ -13,6 +13,7 @@ import { Mesas } from './telas/Mesas.tsx';
 import { Personalizacao } from './telas/Personalizacao.tsx';
 import { Plano } from './telas/Plano.tsx';
 import { RedefinirSenha } from './telas/RedefinirSenha.tsx';
+import { Suporte } from './telas/Suporte.tsx';
 import { TelaDaTv } from './tv/TelaDaTv.tsx';
 
 export function criarRotas() {
@@ -55,6 +56,10 @@ export function criarRotas() {
     {
       path: '/plano',
       element: <ComRestaurante>{() => <Plano />}</ComRestaurante>,
+    },
+    {
+      path: '/suporte',
+      element: <ComRestaurante>{() => <Suporte />}</ComRestaurante>,
     },
     {
       path: '/personalizacao',

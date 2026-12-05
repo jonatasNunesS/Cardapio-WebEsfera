@@ -26,6 +26,9 @@ export function Inicio() {
     <PaginaDeAcesso marca={MARCA} titulo="Sessão ativa" descricao="Você entrou com senha e segundo fator.">
       <Link to="/restaurantes">Restaurantes</Link>
       <Link to="/mesas">Mesas de um restaurante</Link>
+      <Link to="/cobrancas">Cobranças</Link>
+      <Link to="/falhas">Jobs com falha</Link>
+      <a href={ROTAS_DO_ADMIN.filas}>Painel de filas (somente leitura)</a>
       <Botao variante="secundario" onClick={sair}>
         Sair
       </Botao>
