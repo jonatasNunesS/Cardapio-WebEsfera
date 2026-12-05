@@ -12,6 +12,7 @@
     "@cardapio/config": "workspace:*",
     "@cardapio/contratos": "workspace:*",
     "@cardapio/observabilidade": "workspace:*",
+    "@cardapio/regras-de-cor": "workspace:*",
     "@cardapio/ui": "workspace:*",
     "@tanstack/react-query": "5.104.1",
     "react": "19.3.1",

@@ -19,7 +19,8 @@ também passam pelas políticas. A configuração está em
 
 | Elemento          | Pasta                                                   | Pode importar                                                                                                  |
 | ----------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `dominio`         | `pacotes/dominio`                                       | Nada: nem pacote do monorepo, nem biblioteca, nem `node:*`                                                     |
+| `regras-de-cor`   | `pacotes/regras-de-cor`                                 | Nada: nem pacote do monorepo, nem biblioteca, nem `node:*` (desde o M14)                                       |
+| `dominio`         | `pacotes/dominio`                                       | Só `regras-de-cor` (desde o M14); nenhuma biblioteca nem `node:*`                                              |
 | `aplicacao`       | `pacotes/aplicacao`                                     | `dominio`                                                                                                      |
 | `infraestrutura`  | `pacotes/infraestrutura`                                | `banco`, `aplicacao`, `dominio`, `config`, `contratos` (desde o M05) e bibliotecas, menos `pg` e `drizzle-orm` |
 | `banco`           | `pacotes/infraestrutura/src/banco`                      | `aplicacao`, `dominio`, `config` e bibliotecas, inclusive `pg` e `drizzle-orm` (desde o M02)                   |
@@ -29,7 +30,7 @@ também passam pelas políticas. A configuração está em
 | `config`          | `pacotes/config`                                        | Nada do monorepo; bibliotecas                                                                                  |
 | `app-servidor`    | `apps/api`, `apps/worker`                               | `aplicacao`, `contratos`, `observabilidade`, `config`, a própria `composicao` e bibliotecas                    |
 | `composicao`      | `apps/api/src/composicao`, `apps/worker/src/composicao` | Tudo o que o `app-servidor` pode, mais `infraestrutura` e o próprio app                                        |
-| `app-web`         | `apps/cardapio`, `apps/painel`, `apps/admin`            | `contratos`, `ui`, `config`, `@cardapio/observabilidade/web` (desde o M01) e bibliotecas                       |
+| `app-web`         | `apps/cardapio`, `apps/painel`, `apps/admin`            | `contratos`, `ui`, `config`, `regras-de-cor` (desde o M14), `@cardapio/observabilidade/web` e bibliotecas      |
 | `ferramentas`     | `scripts`                                               | `config`, `infraestrutura` (desde o M02, para `pnpm banco:migrar`) e bibliotecas                               |
 
 Arquivos de teste (`*.test.ts`, `*.test.tsx`) também podem importar `vitest`
@@ -45,6 +46,14 @@ Desde o M04:
   `CorDaMarca` do domínio leem os mesmos casos, e uma mudança na fórmula de um
   lado quebra o outro. O código de produção desses pacotes continua sem
   importar `contratos`.
+- Desde o M14, o cálculo de contraste e o ajuste da cor da marca ficam em
+  `pacotes/regras-de-cor`, um pacote de funções puras que não importa nada. O
+  domínio usa o pacote para validar a publicação, e o painel usa o mesmo pacote
+  na prévia ao vivo, sem chamar a API. É a única exceção à regra de que o
+  domínio não importa outro pacote: assim a regra fica num lugar só, sem cópia
+  no painel. Um teste do domínio confere que a prévia e a publicação dão o
+  mesmo resultado para um conjunto de cores, incluindo as que precisam de
+  ajuste.
 - `@cardapio/aplicacao/testes` exporta as portas em memória usadas nos testes
   dos casos de uso. Os testes da API também as usam; não é importação nova,
   porque o `app-servidor` já pode importar `aplicacao`.

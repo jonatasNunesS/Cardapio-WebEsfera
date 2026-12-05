@@ -66,6 +66,21 @@ describe('PublicarCaixaDeSaida', () => {
     ]);
   });
 
+  it('enfileira com atraso quando o roteamento pede', async () => {
+    const filas = filaDeTeste();
+    await publicarCaixaDeSaida({
+      caixaDeSaida: caixaCom([EVENTO]),
+      filas,
+      publicador: { publicar: () => Promise.resolve() },
+      roteamento: { SessaoMesaExpirada: [{ nome: 'limpar', atrasoMs: 60_000 }, 'avisar'] },
+    });
+
+    expect(filas.pedidos.map(({ nome, atrasoMs }) => ({ nome, atrasoMs }))).toEqual([
+      { nome: 'limpar', atrasoMs: 60_000 },
+      { nome: 'avisar', atrasoMs: undefined },
+    ]);
+  });
+
   it('falha ao publicar fica como falha, sem marcar o evento', async () => {
     const caixaDeSaida = caixaCom([EVENTO]);
     const resumo = await publicarCaixaDeSaida({

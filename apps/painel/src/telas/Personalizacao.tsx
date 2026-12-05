@@ -4,6 +4,7 @@ import {
   type RespostaPersonalizacao,
 } from '@cardapio/contratos';
 import { reportarErroWeb } from '@cardapio/observabilidade/web';
+import type { AjusteDaCor } from '@cardapio/regras-de-cor';
 import {
   aplicarTemaRestaurante,
   AreaTexto,
@@ -13,13 +14,13 @@ import {
   Esqueleto,
   useEnvioDeFormulario,
   useToasts,
-  type ProblemaDoFormulario,
 } from '@cardapio/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, CHAVE_DA_SESSAO, useSessao } from '../api.ts';
 import estilos from './Painel.module.css';
 import { CampoDeImagem } from './personalizacao/CampoDeImagem.tsx';
+import { contrasteParaExibir, corDaPrevia } from './personalizacao/cor-da-previa.ts';
 import { PreviaDoCardapio } from './personalizacao/PreviaDoCardapio.tsx';
 import local from './personalizacao/Personalizacao.module.css';
 
@@ -40,19 +41,12 @@ function paraFormulario(guardada: RespostaPersonalizacao): CorpoPublicarPersonal
   };
 }
 
-function SugestaoDeCor({
-  falha,
-  aoUsar,
-}: {
-  falha: ProblemaDoFormulario | null;
-  aoUsar: (cor: string) => void;
-}) {
-  const sugestao = falha?.detalhes?.sugestao;
-  if (typeof sugestao !== 'string') {
+function SugestaoDeCor({ ajuste, aoUsar }: { ajuste: AjusteDaCor | null; aoUsar: (cor: string) => void }) {
+  const sugestao = ajuste?.sugestao ?? null;
+  if (ajuste === null || sugestao === null) {
     return null;
   }
-  const { contrasteTexto, contrasteFundo } = falha?.detalhes ?? {};
-  const formatar = (valor: unknown) => (typeof valor === 'number' ? String(valor).replace('.', ',') : '');
+  const { avaliacao } = ajuste;
   return (
     <Aviso
       tipo="aviso"
@@ -68,8 +62,9 @@ function SugestaoDeCor({
         </Botao>
       }
     >
-      Texto do botão {formatar(contrasteTexto)}:1 (mínimo 4,5) e destaque contra o fundo{' '}
-      {formatar(contrasteFundo)}:1 (mínimo 3). O tom sugerido é o mais próximo que fica legível.
+      Texto do botão {contrasteParaExibir(avaliacao.contrasteTexto)}:1 (mínimo 4,5) e destaque contra o fundo{' '}
+      {contrasteParaExibir(avaliacao.contrasteFundo)}:1 (mínimo 3). O tom sugerido é o mais próximo que fica
+      legível, e é ele que aparece na prévia.
     </Aviso>
   );
 }
@@ -233,7 +228,7 @@ function GrupoCor({
         />
       </div>
       <SugestaoDeCor
-        falha={envio.ultimaFalha}
+        ajuste={corDaPrevia(dados.corMarca, inicial).ajuste}
         aoUsar={(cor) => {
           setDados((atuais) => ({ ...atuais, corMarca: cor }));
           envio.limpar();

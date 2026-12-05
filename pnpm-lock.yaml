@@ -163,7 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  cross-spawn: 7.1.0
+  cross-spawn: 7.1.1
   handlebars: 4.7.10
   ws: 8.23.0
 
@@ -398,6 +398,9 @@ importers:
       '@cardapio/observabilidade':
         specifier: workspace:*
         version: link:../../pacotes/observabilidade
+      '@cardapio/regras-de-cor':
+        specifier: workspace:*
+        version: link:../../pacotes/regras-de-cor
       '@cardapio/ui':
         specifier: workspace:*
         version: link:../../pacotes/ui
@@ -481,6 +484,10 @@ importers:
         version: 4.6.7
 
   pacotes/dominio:
+    dependencies:
+      '@cardapio/regras-de-cor':
+        specifier: workspace:*
+        version: link:../regras-de-cor
     devDependencies:
       '@cardapio/contratos':
         specifier: workspace:*
@@ -592,6 +599,8 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+
+  pacotes/regras-de-cor: {}
 
   pacotes/ui:
     dependencies:
@@ -3151,8 +3160,8 @@ packages:
     resolution: {integrity: sha512-pKRrRagItwk9rGIStcUyMxFX34x56zoX3KDf9HJ4ttwkXIK1qxK63EvXvEDmlxI9AdPJ+Y7TEKRftRlW5eSS7A==}
     engines: {node: '>=18'}
 
-  cross-spawn@7.1.0:
-    resolution: {integrity: sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw==}
+  cross-spawn@7.1.1:
+    resolution: {integrity: sha512-5C1f5EJPk6MZcJQRmWrfv8T5Vo+9H/OIZTOJdrTAZlmQDeMdmZxMQD6IHJMkvmF253SajbDvJ8UHJy3xjj9tyA==}
     engines: {node: '>= 8'}
 
   css-functions-list@3.3.3:
@@ -8097,7 +8106,7 @@ snapshots:
     dependencies:
       luxon: 3.7.2
 
-  cross-spawn@7.1.0:
+  cross-spawn@7.1.1:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -8644,7 +8653,7 @@ snapshots:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.9
       ajv: 6.15.0
-      cross-spawn: 7.1.0
+      cross-spawn: 7.1.1
       debug: 4.4.3(supports-color@7.2.0)
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2

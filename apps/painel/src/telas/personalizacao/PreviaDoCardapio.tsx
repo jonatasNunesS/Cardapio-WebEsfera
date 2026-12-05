@@ -3,6 +3,7 @@ import type { CorpoPublicarPersonalizacao, RespostaPersonalizacao } from '@carda
 import { reportarErroWeb } from '@cardapio/observabilidade/web';
 import { AberturaDaMesa, aplicarTemaRestaurante, AvisoDeFechado } from '@cardapio/ui';
 import { useEffect, useRef, useState } from 'react';
+import { corDaPrevia } from './cor-da-previa.ts';
 import estilos from './Personalizacao.module.css';
 
 export interface PropriedadesPreviaDoCardapio {
@@ -41,11 +42,16 @@ function Alternador({
 export function PreviaDoCardapio({ dados, publicada, logoUrl, capaUrl }: PropriedadesPreviaDoCardapio) {
   const [fechado, setFechado] = useState(false);
   const telefoneRef = useRef<HTMLDivElement>(null);
+  const { corMarca, corSobreMarca, corMarcaTexto } = corDaPrevia(dados.corMarca, publicada).tema;
   useEffect(() => {
     if (telefoneRef.current !== null) {
-      aplicarTemaRestaurante(telefoneRef.current, publicada, reportarErroWeb);
+      aplicarTemaRestaurante(
+        telefoneRef.current,
+        { corMarca, corSobreMarca, corMarcaTexto },
+        reportarErroWeb,
+      );
     }
-  }, [publicada]);
+  }, [corMarca, corSobreMarca, corMarcaTexto]);
   return (
     <section className={estilos.previa} aria-labelledby="titulo-da-previa">
       <h2 id="titulo-da-previa" className={estilos.tituloDaPrevia}>
@@ -64,7 +70,9 @@ export function PreviaDoCardapio({ dados, publicada, logoUrl, capaUrl }: Proprie
           aviso={fechado ? <AvisoDeFechado texto={dados.textos.restauranteFechado} /> : undefined}
         />
       </div>
-      <p className={estilos.dica}>A cor da prévia é a publicada; ela muda depois de publicar a nova.</p>
+      <p className={estilos.dica}>
+        A prévia acompanha a cor enquanto você digita. Se ela não ficar legível, mostra o tom sugerido.
+      </p>
     </section>
   );
 }

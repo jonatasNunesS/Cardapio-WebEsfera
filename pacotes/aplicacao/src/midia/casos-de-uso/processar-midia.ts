@@ -10,8 +10,7 @@ import type { DependenciasDoProcessamento } from '../dependencias.ts';
 import { montarDerivados, type Destino } from '../derivados-gerados.ts';
 import type { ArquivosGerados } from '../portas/processador-de-midia.ts';
 import type { MidiaRegistrada } from '../portas/repositorio-de-midias.ts';
-
-const DIA_EM_MS = 24 * 60 * 60 * 1000;
+import { ATRASO_DA_REMOCAO_MS } from '../prazos.ts';
 
 export interface PedidoDeProcessamento extends Destino {
   readonly tentativa: number;
@@ -72,7 +71,7 @@ async function agendarApagarOriginal(
     idDoJob: `apagar-original-${destino.midiaId}`,
     dados: { midiaId: destino.midiaId },
     restauranteId: destino.restauranteId,
-    atrasoMs: LIMITES_DA_MIDIA.diasAteApagarOOriginal * DIA_EM_MS,
+    atrasoMs: ATRASO_DA_REMOCAO_MS,
   });
 }
 

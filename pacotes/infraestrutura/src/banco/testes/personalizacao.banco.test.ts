@@ -156,7 +156,7 @@ describe('personalização', () => {
     expect(await repositorio.buscar(a.id)).toBeNull();
   });
 
-  it('trocar a logo descarta a anterior e avisa a limpeza', async () => {
+  it('trocar a logo descarta a anterior e avisa a limpeza como substituída, sem apagar na hora', async () => {
     const repositorio = criarRepositorioDePersonalizacao(banco);
     const { id } = await criarRestauranteDeTeste(banco);
     const antiga = await imagemPronta(id, 'logo');
@@ -169,11 +169,16 @@ describe('personalização', () => {
       [id],
     );
     const eventos = await consultarComoAdmin<{ carga: { midiaId: string } }>(
-      `SELECT carga FROM caixa_saida WHERE restaurante_id = $1 AND tipo_evento = 'MidiaDescartada'`,
+      `SELECT carga FROM caixa_saida WHERE restaurante_id = $1 AND tipo_evento = 'MidiaSubstituida'`,
+      [id],
+    );
+    const imediatos = await consultarComoAdmin(
+      `SELECT 1 FROM caixa_saida WHERE restaurante_id = $1 AND tipo_evento = 'MidiaDescartada'`,
       [id],
     );
     expect(descartadas.map((linha) => linha.id)).toEqual([antiga]);
     expect(eventos.map((linha) => linha.carga.midiaId)).toEqual([antiga]);
+    expect(imediatos).toEqual([]);
   });
 
   it('um envio novo não descarta a logo publicada', async () => {

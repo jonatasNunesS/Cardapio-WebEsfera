@@ -184,6 +184,11 @@ na hospedagem.
   `MidiaDescartada` na outbox. O job `descartar-midia` apaga o prefixo da mídia
   nos dois buckets (listar e `DeleteObjects` em lotes de 1000). Ele só apaga
   mídia marcada como descartada, nunca a que está no prato.
+- Desde o M14, a logo e a capa trocadas numa publicação gravam
+  `MidiaSubstituida` em vez de `MidiaDescartada`. O roteamento enfileira o mesmo
+  `descartar-midia` com atraso de 7 dias, o prazo dos originais, para que um
+  cliente com o cardápio guardado no aparelho não veja imagem quebrada. A mídia
+  já fica marcada como descartada; só a remoção dos arquivos espera.
 - `apagar-original-midia` é enfileirado com atraso de 7 dias quando a mídia fica
   pronta (jobId `apagar-original-{midia}`). Apaga só o original e marca
   `original_apagado_em`. Nada é apagado na requisição.

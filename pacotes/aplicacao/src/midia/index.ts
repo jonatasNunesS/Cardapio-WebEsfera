@@ -17,5 +17,6 @@ export type { Destino } from './derivados-gerados.ts';
 export type * from './portas/armazenamento-de-midia.ts';
 export type * from './portas/processador-de-midia.ts';
 export type * from './portas/repositorio-de-midias.ts';
+export { ATRASO_DA_REMOCAO_MS } from './prazos.ts';
 export { midiaPublicada } from './publicacao.ts';
 export type { EnderecosDeMidia, ImagemPublicada, MidiaPublicada, VideoPublicado } from './publicacao.ts';
