@@ -8,6 +8,7 @@ import {
   obterIndicadores,
   verFinanceiro,
   type AcessoDoAdmin,
+  type DependenciasDaGestao,
   type DependenciasDaPlataforma,
   type ErroDeNegocio,
   type FinanceiroDoRestaurante,
@@ -76,6 +77,7 @@ function paraFinanceiro(financeiro: FinanceiroDoRestaurante): RespostaFinanceiro
 
 export interface OpcoesDaPlataforma {
   readonly dependencias: DependenciasDaPlataforma;
+  readonly gestao: DependenciasDaGestao;
   readonly linkDoSentry: string | null;
 }
 

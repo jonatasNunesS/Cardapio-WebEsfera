@@ -29,6 +29,7 @@ import { registrarMesaPublica } from '../rotas/mesa-publica.ts';
 import { registrarPedidosDaMesa } from '../rotas/pedidos-mesa.ts';
 import { registrarAtendimentoDaMesa } from '../rotas/atendimento-mesa.ts';
 import { registrarMesasNoAdmin } from '../rotas/mesas-admin.ts';
+import { registrarGestaoNoAdmin, registrarSuporteNoPainel } from '../rotas/gestao-admin.ts';
 import { registrarMesasNoPainel } from '../rotas/mesas-painel.ts';
 import { registrarMidiaNoPainel } from '../rotas/midia-painel.ts';
 import { registrarPainelDeFilas, type OpcoesDoPainelDeFilas } from '../rotas/filas.ts';
@@ -159,11 +160,13 @@ function registrarPlataforma(
   void escopo.register((painel, _opcoes, pronto) => {
     painel.addHook('onRequest', apenasNoHost(opcoes.hosts.painel));
     registrarAceiteDoConvite(painel, plataforma.dependencias);
+    registrarSuporteNoPainel(painel, opcoes.dependencias, plataforma.gestao);
     pronto();
   });
   void escopo.register((admin, _opcoes, pronto) => {
     admin.addHook('onRequest', apenasNoHost(opcoes.hosts.admin));
     registrarPlataformaNoAdmin(admin, opcoes.dependencias, plataforma);
+    registrarGestaoNoAdmin(admin, opcoes.dependencias, plataforma.gestao);
     pronto();
   });
 }

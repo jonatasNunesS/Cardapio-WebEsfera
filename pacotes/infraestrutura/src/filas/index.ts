@@ -3,6 +3,8 @@ export type { Agendamento, OpcoesDosAgendamentos } from './agendamentos.ts';
 export { criarConexoesDeFila, fecharRedis } from './conexoes.ts';
 export type { ConexoesDeFila } from './conexoes.ts';
 export { criarFila, criarFilasBullMQ } from './fila-de-jobs.ts';
+export { criarFilasDaPlataforma } from './filas-da-plataforma.ts';
+export type { OpcoesDasFilasDaPlataforma } from './filas-da-plataforma.ts';
 export type { FilasBullMQ, OpcoesDasFilas } from './fila-de-jobs.ts';
 export { criarLimitadorPorRestaurante } from './limitador-por-restaurante.ts';
 export type { LimitadorPorRestaurante } from './limitador-por-restaurante.ts';

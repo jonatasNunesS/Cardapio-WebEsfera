@@ -12,6 +12,8 @@ export { criarRepositorioDeHorarios } from './restaurantes/repositorio-de-horari
 export { criarRepositorioDePersonalizacao } from './restaurantes/repositorio-de-personalizacao.ts';
 export { criarRepositorioDeRestaurantes } from './restaurantes/repositorio-de-restaurantes.ts';
 export { criarAdministradorPorUrl } from './admin/criar-administrador.ts';
+export { zerarSegundoFatorPorUrl } from './admin/zerar-segundo-fator.ts';
+export type { PedidoDeZerarSegundoFator } from './admin/zerar-segundo-fator.ts';
 export { gravarAdminLocalPorUrl } from './admin/admin-local.ts';
 export type { AdminLocal } from './admin/admin-local.ts';
 export type { NovoAdministrador, PapelDeAdministrador } from './admin/criar-administrador.ts';
@@ -34,4 +36,6 @@ export { criarRepositorioDeAtendimento } from './atendimento/repositorio-de-aten
 export { criarRepositorioDaEquipe } from './equipe/repositorio-da-equipe.ts';
 export { criarRepositorioDePush } from './equipe/repositorio-de-push.ts';
 export { criarRepositorioDeTelasTv } from './equipe/repositorio-de-telas-tv.ts';
+export { criarRepositorioDaGestao } from './plataforma/repositorio-da-gestao.ts';
 export { criarRepositorioDaPlataforma } from './plataforma/repositorio-da-plataforma.ts';
+export { criarRepositorioDeSuporte } from './plataforma/repositorio-de-suporte.ts';

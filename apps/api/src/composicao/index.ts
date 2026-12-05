@@ -60,7 +60,7 @@ export function comporApi(ambiente: AmbienteApi, opcoes: OpcoesDaComposicao = {}
       mesas: comporMesas(ambiente, banco, redis, relatorDeErrosSentry),
       cobranca: cobranca.opcoes,
       tempoReal,
-      plataforma: comporPlataforma(ambiente, banco, identidade),
+      plataforma: comporPlataforma(ambiente, banco, identidade, painelDeFilas.filas),
     },
   });
   servidor.addHook('onClose', async () => {

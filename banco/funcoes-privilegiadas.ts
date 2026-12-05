@@ -1,7 +1,7 @@
 export interface FuncaoPrivilegiada {
   readonly nome: string;
   readonly argumentos: string;
-  readonly papel: 'app_runtime' | 'app_sistema';
+  readonly papel: 'app_runtime' | 'app_sistema' | 'migracoes';
   readonly motivo: string;
   readonly adr: string;
 }
@@ -271,5 +271,29 @@ export const FUNCOES_PRIVILEGIADAS: readonly FuncaoPrivilegiada[] = [
     motivo:
       'A tela do plano sugere o e-mail de login como e-mail do pagador; usuarios não tem restaurante_id. Recebe o resumo da sessão, não um id, e só devolve o e-mail do titular dela.',
     adr: 'docs/adr/0014-assinaturas-e-cobranca.md',
+  },
+  {
+    nome: 'app.admin_listar_cobrancas',
+    argumentos: 'p_hash_sessao text',
+    papel: 'app_runtime',
+    motivo:
+      'A tela de cobranças do admin lista as mensalidades de todos os restaurantes; só para a sessão completa de um admin com segundo fator, e só nome, slug, situação, valor e datas.',
+    adr: 'docs/adr/0020-admin-da-plataforma.md',
+  },
+  {
+    nome: 'app.admin_auditar_plataforma',
+    argumentos: 'p_hash_sessao text, p_acao text, p_entidade text, p_depois jsonb, p_motivo text',
+    papel: 'app_runtime',
+    motivo:
+      'Ações do admin sem restaurante (reprocessar job) também vão para a auditoria, que exige restaurante para o app_runtime; aceita só as ações da lista e só da sessão completa de um admin.',
+    adr: 'docs/adr/0020-admin-da-plataforma.md',
+  },
+  {
+    nome: 'app.zerar_segundo_fator_admin',
+    argumentos: 'p_email text, p_hash_senha text, p_motivo text, p_executado_por text, p_agora timestamptz',
+    papel: 'migracoes',
+    motivo:
+      'Emergência: um admin sem celular e sem códigos de recuperação. Só o script com a credencial das migrações executa; zera o TOTP, troca a senha, revoga as sessões e grava a auditoria na mesma transação.',
+    adr: 'docs/runbooks/admin.md',
   },
 ];

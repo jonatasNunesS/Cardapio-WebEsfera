@@ -209,7 +209,9 @@ describe('catálogo do banco', () => {
           WHERE r.rolname IN ('app_runtime', 'app_sistema') AND has_function_privilege(r.oid, $1::regprocedure, 'EXECUTE')`,
         [funcao.assinatura],
       );
-      expect(executores?.papeis, funcao.assinatura).toEqual([declarada?.papel]);
+      expect(executores?.papeis ?? [], funcao.assinatura).toEqual(
+        declarada?.papel === 'migracoes' ? [] : [declarada?.papel],
+      );
     }
   });
 

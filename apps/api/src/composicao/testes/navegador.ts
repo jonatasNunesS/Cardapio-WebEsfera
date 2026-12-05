@@ -60,5 +60,5 @@ export async function donoComRestaurante(servidor: FastifyInstance, host: string
     senha: 'cavalo-bateria-grampo-azul',
   });
   const criado = await navegador.pedir('POST', ROTAS_DO_PAINEL.restaurante, { nome });
-  return { navegador, slug: criado.json<{ slug: string }>().slug };
+  return { navegador, email, slug: criado.json<{ slug: string }>().slug };
 }
