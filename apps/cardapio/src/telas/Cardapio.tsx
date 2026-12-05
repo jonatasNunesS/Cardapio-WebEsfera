@@ -1,5 +1,5 @@
 import type { PratoPublico } from '@cardapio/contratos';
-import { Aviso, CartaoPrato, ChipCategoria } from '@cardapio/ui';
+import { AvisoDeFechado, CartaoPrato, ChipCategoria } from '@cardapio/ui';
 import { useState } from 'react';
 import { useCaminho, useMesaPronta } from '../dados/contexto.ts';
 import { propriedadesDoCartao, textoDaAbertura } from '../dados/pratos.ts';
@@ -8,18 +8,11 @@ import estilos from './Cardapio.module.css';
 
 function Fechado() {
   const { cardapio } = useMesaPronta();
-  const texto = cardapio.personalizacao?.textos.restauranteFechado ?? '';
-  const abertura = textoDaAbertura(cardapio.proximaAbertura);
   return (
-    <Aviso tipo="informacao">
-      {[
-        texto === '' ? 'Estamos fechados agora.' : texto,
-        abertura,
-        'Você pode olhar o cardápio; os pedidos abrem com a cozinha.',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    </Aviso>
+    <AvisoDeFechado
+      texto={cardapio.personalizacao?.textos.restauranteFechado ?? ''}
+      proximaAbertura={textoDaAbertura(cardapio.proximaAbertura)}
+    />
   );
 }
 

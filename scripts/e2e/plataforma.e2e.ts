@@ -81,7 +81,7 @@ test('admin cria restaurante com convite; o dono cria a senha e entra no painel'
   await dono.getByLabel('E-mail').fill(email);
   await dono.getByLabel('Senha').fill('cavalo-bateria-grampo-azul');
   await dono.getByRole('button', { name: 'Entrar' }).click();
-  await expect(dono.getByText(`Brasa Convite ${sufixo}`)).toBeVisible();
+  await expect(dono.getByLabel('Nome do restaurante')).toHaveValue(`Brasa Convite ${sufixo}`);
 });
 
 test('admin suspende: o cliente vê o cardápio mas o pedido é recusado; reativar volta a aceitar', async ({

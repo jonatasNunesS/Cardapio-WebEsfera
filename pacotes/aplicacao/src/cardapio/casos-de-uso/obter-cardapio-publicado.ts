@@ -8,12 +8,14 @@ import {
   Resultado,
   situacaoDoHorario,
   type ErroDeNegocio,
+  type Derivados,
   type PratoDoCardapio,
   type SituacaoDoHorario,
 } from '@cardapio/dominio';
 import type { Relogio } from '../../compartilhado/portas/relogio.ts';
 import { midiaPublicada, type EnderecosDeMidia } from '../../midia/publicacao.ts';
 import { personalizacaoPadrao } from '../../personalizacao/personalizacao-padrao.ts';
+import type { PersonalizacaoPublicada } from '../../personalizacao/portas/repositorio-de-personalizacao.ts';
 import type {
   CacheDoCardapio,
   CardapioPublicado,
@@ -43,6 +45,21 @@ function paraDoCardapio(prato: PratoGuardado): PratoDoCardapio | undefined {
   return preco.ok ? { ...prato, preco: preco.valor, removido: false } : undefined;
 }
 
+function enderecoDaImagem(derivados: Derivados | null, enderecos: EnderecosDeMidia): string | null {
+  return derivados === null ? null : midiaPublicada(derivados, enderecos).imagem.src || null;
+}
+
+function personalizacaoPublicada(
+  dados: DadosDoCardapioPublico,
+  enderecos: EnderecosDeMidia,
+): PersonalizacaoPublicada {
+  if (dados.personalizacao === null) {
+    return personalizacaoPadrao();
+  }
+  const { logo, capa, ...resto } = dados.personalizacao;
+  return { ...resto, logoUrl: enderecoDaImagem(logo, enderecos), capaUrl: enderecoDaImagem(capa, enderecos) };
+}
+
 function midiaDoPrato(dados: DadosDoCardapioPublico, pratoId: string, enderecos: EnderecosDeMidia) {
   const derivados = dados.midias[pratoId];
   return derivados === undefined ? null : midiaPublicada(derivados, enderecos);
@@ -57,7 +74,7 @@ export function montarCardapioPublicado(
   return {
     versao: dados.versao,
     restaurante: dados.restaurante,
-    personalizacao: dados.personalizacao ?? personalizacaoPadrao(),
+    personalizacao: personalizacaoPublicada(dados, enderecos),
     horarios: dados.horarios,
     secoes: montado.secoes.map((secao) => ({
       id: secao.id,

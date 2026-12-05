@@ -40,15 +40,11 @@ function enviarAoArmazenamento(envio: RespostaPedidoDeEnvio, arquivo: File): Pro
   );
 }
 
-async function pedirEEnviar(pratoId: string, arquivo: File): Promise<DesfechoDoEnvio & { midiaId?: string }> {
-  const pedido = await api.pedir<RespostaPedidoDeEnvio>(
-    'POST',
-    rotaCom(ROTAS.midiasDoPrato, { id: pratoId }),
-    {
-      tipoConteudo: arquivo.type,
-      tamanhoBytes: arquivo.size,
-    },
-  );
+async function pedirEEnviar(rotaDoPedido: string, arquivo: File): Promise<DesfechoComMidia> {
+  const pedido = await api.pedir<RespostaPedidoDeEnvio>('POST', rotaDoPedido, {
+    tipoConteudo: arquivo.type,
+    tamanhoBytes: arquivo.size,
+  });
   if (!pedido.ok) {
     return { ok: false, mensagem: pedido.problema.detail };
   }
@@ -56,17 +52,25 @@ async function pedirEEnviar(pratoId: string, arquivo: File): Promise<DesfechoDoE
   return enviado ? { ok: true, midiaId: pedido.dados.midiaId } : { ok: false, mensagem: FALHA_NO_ENVIO };
 }
 
-export async function enviarMidia(pratoId: string, arquivo: File): Promise<DesfechoDoEnvio> {
-  let desfecho: DesfechoDoEnvio & { midiaId?: string } = { ok: false, mensagem: FALHA_NO_ENVIO };
+export type DesfechoComMidia =
+  { readonly ok: true; readonly midiaId: string } | { readonly ok: false; readonly mensagem: string };
+
+export async function enviarArquivo(rotaDoPedido: string, arquivo: File): Promise<DesfechoComMidia> {
+  let desfecho: DesfechoComMidia = { ok: false, mensagem: FALHA_NO_ENVIO };
   for (let tentativa = 0; tentativa < TENTATIVAS_DE_ENVIO && !desfecho.ok; tentativa += 1) {
-    desfecho = await pedirEEnviar(pratoId, arquivo);
+    desfecho = await pedirEEnviar(rotaDoPedido, arquivo);
     if (!desfecho.ok && desfecho.mensagem !== FALHA_NO_ENVIO) {
       return desfecho;
     }
   }
-  if (!desfecho.ok || desfecho.midiaId === undefined) {
+  if (!desfecho.ok) {
     return desfecho;
   }
   const confirmado = await api.pedir('POST', rotaCom(ROTAS.confirmacao, { id: desfecho.midiaId }));
-  return confirmado.ok ? { ok: true } : { ok: false, mensagem: confirmado.problema.detail };
+  return confirmado.ok ? desfecho : { ok: false, mensagem: confirmado.problema.detail };
+}
+
+export async function enviarMidia(pratoId: string, arquivo: File): Promise<DesfechoDoEnvio> {
+  const desfecho = await enviarArquivo(rotaCom(ROTAS.midiasDoPrato, { id: pratoId }), arquivo);
+  return desfecho.ok ? { ok: true } : desfecho;
 }

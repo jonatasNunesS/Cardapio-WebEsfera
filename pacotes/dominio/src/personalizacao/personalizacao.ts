@@ -5,6 +5,7 @@ import { Resultado } from '../compartilhado/resultado.ts';
 import { criarCorDaMarca, type CorDaMarca } from './cor-da-marca.ts';
 import { ehLinkDoInstagram } from './link-instagram.ts';
 import { ehLinkDoGoogle } from './link-google.ts';
+import { nomeDeRestauranteValido, TAMANHO_MAXIMO_DO_NOME } from '../restaurantes/restaurante.ts';
 
 export const LIMITES_DE_TEXTO = {
   frase: 80,
@@ -22,9 +23,10 @@ export interface TextosDoCardapio {
 }
 
 export interface DadosDaPersonalizacao {
+  readonly nome: string;
   readonly corMarca: string;
-  readonly logoUrl: string | null;
-  readonly capaUrl: string | null;
+  readonly logoMidiaId: string | null;
+  readonly capaMidiaId: string | null;
   readonly frase: string;
   readonly linkAvaliacaoGoogle: string | null;
   readonly linkInstagram?: string | null | undefined;
@@ -32,27 +34,31 @@ export interface DadosDaPersonalizacao {
 }
 
 export interface Personalizacao {
+  readonly nome: string;
   readonly cor: CorDaMarca;
-  readonly logoUrl: string | null;
-  readonly capaUrl: string | null;
+  readonly logoMidiaId: string | null;
+  readonly capaMidiaId: string | null;
   readonly frase: string;
   readonly linkAvaliacaoGoogle: string | null;
   readonly linkInstagram: string | null;
   readonly textos: TextosDoCardapio;
 }
 
-const IMAGEM_INTERNA = /^\/midias\/[a-z0-9][a-z0-9/_-]{0,200}\.(?:avif|webp|png|jpe?g)$/;
+const ID_DA_MIDIA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-function imagemInvalida(dados: DadosDaPersonalizacao): 'logoUrl' | 'capaUrl' | undefined {
-  return (['logoUrl', 'capaUrl'] as const).find((campo) => {
-    const valor = dados[campo]?.trim() ?? '';
-    return valor !== '' && (!IMAGEM_INTERNA.test(valor) || valor.includes('//') || valor.includes('..'));
+function imagemInvalida(dados: DadosDaPersonalizacao): 'logoMidiaId' | 'capaMidiaId' | undefined {
+  return (['logoMidiaId', 'capaMidiaId'] as const).find((campo) => {
+    const valor = dados[campo];
+    return valor !== null && !ID_DA_MIDIA.test(valor);
   });
 }
 
-function vazioParaNulo(valor: string | null): string | null {
-  const limpo = valor?.trim() ?? '';
-  return limpo === '' ? null : limpo;
+function nomeInvalido(): ErroDeNegocio {
+  return criarErroDeNegocio(
+    CODIGOS.PERSONALIZACAO_PUBLICAR_NOME_INVALIDO,
+    `Informe o nome do restaurante, com até ${String(TAMANHO_MAXIMO_DO_NOME)} caracteres e ao menos uma letra ou número.`,
+    { campo: 'nome', limite: TAMANHO_MAXIMO_DO_NOME },
+  );
 }
 
 function textoLongo(campo: CampoDeTexto): ErroDeNegocio {
@@ -71,6 +77,10 @@ function primeiroTextoLongo(dados: DadosDaPersonalizacao): CampoDeTexto | undefi
 }
 
 export function criarPersonalizacao(dados: DadosDaPersonalizacao): Resultado<Personalizacao, ErroDeNegocio> {
+  const nome = nomeDeRestauranteValido(dados.nome);
+  if (nome === null) {
+    return Resultado.falha(nomeInvalido());
+  }
   const cor = criarCorDaMarca(dados.corMarca);
   if (!cor.ok) {
     return cor;
@@ -110,9 +120,10 @@ export function criarPersonalizacao(dados: DadosDaPersonalizacao): Resultado<Per
     );
   }
   return Resultado.ok({
+    nome,
     cor: cor.valor,
-    logoUrl: vazioParaNulo(dados.logoUrl),
-    capaUrl: vazioParaNulo(dados.capaUrl),
+    logoMidiaId: dados.logoMidiaId,
+    capaMidiaId: dados.capaMidiaId,
     frase: dados.frase.trim(),
     linkAvaliacaoGoogle: link === '' ? null : link,
     linkInstagram: instagram === '' ? null : instagram,

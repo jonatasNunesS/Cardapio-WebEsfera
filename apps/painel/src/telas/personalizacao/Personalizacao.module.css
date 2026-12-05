@@ -1,0 +1,101 @@
+.disposicao {
+  display: grid;
+  gap: var(--espaco-6);
+  align-items: start;
+}
+
+@media (width >= 64rem) {
+  .disposicao {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  .previa {
+    position: sticky;
+    top: var(--espaco-4);
+  }
+}
+
+.formulario {
+  display: grid;
+  gap: var(--espaco-4);
+}
+
+.situacao {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+  font-weight: var(--peso-medio);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+}
+
+.imagem {
+  display: grid;
+  gap: var(--espaco-2);
+  justify-items: start;
+}
+
+.miniatura {
+  width: 6rem;
+  height: 6rem;
+  border-radius: var(--raio-2);
+  object-fit: cover;
+  background: var(--cor-superficie-suave);
+}
+
+.arquivo {
+  display: grid;
+  gap: var(--espaco-2);
+  font-weight: var(--peso-medio);
+}
+
+.dica {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+  font-size: var(--tamanho-2);
+}
+
+.previa {
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.tituloDaPrevia {
+  margin: 0;
+  font-size: var(--tamanho-4);
+}
+
+.alternador {
+  display: flex;
+  gap: var(--espaco-2);
+}
+
+.opcao {
+  min-height: 44px;
+  padding: 0 var(--espaco-4);
+  border: var(--borda-fina) solid var(--cor-borda-campo);
+  border-radius: var(--raio-2);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.opcao[aria-pressed='true'] {
+  border-color: var(--cor-marca);
+  background: var(--cor-marca);
+  color: var(--cor-sobre-marca);
+}
+
+.telefone {
+  overflow: hidden auto;
+  height: 40rem;
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio-3);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-texto);
+}

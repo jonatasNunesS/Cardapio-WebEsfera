@@ -10,7 +10,18 @@ export const ROTAS_DA_MIDIA_NO_PAINEL = {
   midiaDoPrato: '/api/v1/cardapio/pratos/:id/midia',
   confirmacao: '/api/v1/cardapio/midias/:id/confirmacao',
   novaTentativa: '/api/v1/cardapio/midias/:id/nova-tentativa',
+  enviosDaIdentidade: '/api/v1/personalizacao/imagens/:finalidade',
+  imagemDaIdentidade: '/api/v1/personalizacao/imagens/:finalidade/:id',
 } as const;
+
+export const esquemaFinalidadeDaIdentidade = z.strictObject({ finalidade: z.enum(['logo', 'capa']) });
+
+export const esquemaImagemDaIdentidade = z.strictObject({
+  finalidade: z.enum(['logo', 'capa']),
+  id: z.uuid(),
+});
+
+export type FinalidadeDaIdentidadeNaApi = z.infer<typeof esquemaFinalidadeDaIdentidade>['finalidade'];
 
 export const esquemaPedidoDeEnvio = z.strictObject({
   tipoConteudo: z.string().trim().min(1).max(100),

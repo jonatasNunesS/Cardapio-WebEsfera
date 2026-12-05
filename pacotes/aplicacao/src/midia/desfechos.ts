@@ -34,3 +34,9 @@ export const ARQUIVO_DIVERGENTE = criarErroDeNegocio(
   CODIGOS.MIDIA_CONFIRMAR_ARQUIVO_DIVERGENTE,
   'O arquivo recebido não bate com o informado. Envie de novo.',
 );
+
+export const SO_FOTO_NA_IDENTIDADE = criarErroDeNegocio(
+  CODIGOS.MIDIA_ENVIAR_TIPO_RECUSADO,
+  'Logo e capa precisam ser foto (JPEG, PNG ou WebP).',
+  { campo: 'tipoConteudo' },
+);

@@ -4,6 +4,12 @@ export { aplicarTemaRestaurante, CODIGO_TEMA_COR_INVALIDA, ErroTemaInvalido } fr
 export type { TemaRestaurante } from './tema/aplicar-tema.ts';
 export type { ReportarErro } from './tema/reportar-erro.ts';
 
+export { AberturaDaMesa } from './componentes/abertura/AberturaDaMesa.tsx';
+export type { PropriedadesAberturaDaMesa } from './componentes/abertura/AberturaDaMesa.tsx';
+export { AvisoDeFechado, TEXTO_PADRAO_DE_FECHADO } from './componentes/abertura/AvisoDeFechado.tsx';
+export type { PropriedadesAvisoDeFechado } from './componentes/abertura/AvisoDeFechado.tsx';
+export { CabecalhoDoCardapio, classeDaAcaoDoCabecalho } from './componentes/abertura/CabecalhoDoCardapio.tsx';
+export type { PropriedadesCabecalhoDoCardapio } from './componentes/abertura/CabecalhoDoCardapio.tsx';
 export { Aviso } from './componentes/aviso/Aviso.tsx';
 export type { PropriedadesAviso, TipoAviso } from './componentes/aviso/Aviso.tsx';
 export { Botao } from './componentes/botao/Botao.tsx';

@@ -1,4 +1,4 @@
-import type { Horario, Publico, TipoDeAlvo } from '@cardapio/dominio';
+import type { Derivados, Horario, Publico, TipoDeAlvo } from '@cardapio/dominio';
 import type {
   AutenticadorTotp,
   Cifra,
@@ -27,8 +27,9 @@ import type {
   Vinculo,
 } from '../identidade/index.ts';
 import type {
+  DesfechoDaPublicacao,
+  PersonalizacaoEditavel,
   PersonalizacaoGuardada,
-  PersonalizacaoPublicada,
   RepositorioDePersonalizacao,
 } from '../personalizacao/index.ts';
 import type {
@@ -459,15 +460,37 @@ export class RestaurantesEmMemoria implements RepositorioDeRestaurantes {
 
 export class PersonalizacoesEmMemoria implements RepositorioDePersonalizacao {
   porRestaurante = new Map<string, PersonalizacaoGuardada>();
+  imagensProntas = new Map<string, { finalidade: 'logo' | 'capa'; derivados: Derivados }>();
+  autores: (string | null)[] = [];
 
   buscar(restauranteId: string): Promise<PersonalizacaoGuardada | null> {
     return Promise.resolve(this.porRestaurante.get(restauranteId) ?? null);
   }
 
-  publicar(restauranteId: string, personalizacao: PersonalizacaoPublicada): Promise<number> {
+  private imagem(id: string | null, finalidade: 'logo' | 'capa'): Derivados | null | undefined {
+    if (id === null) {
+      return null;
+    }
+    const pronta = this.imagensProntas.get(id);
+    return pronta?.finalidade === finalidade ? pronta.derivados : undefined;
+  }
+
+  publicar(
+    restauranteId: string,
+    autorId: string | null,
+    personalizacao: PersonalizacaoEditavel,
+  ): Promise<DesfechoDaPublicacao> {
+    const logo = this.imagem(personalizacao.logoMidiaId, 'logo');
+    const capa = this.imagem(personalizacao.capaMidiaId, 'capa');
+    if (logo === undefined || capa === undefined) {
+      const campo = logo === undefined ? 'logoMidiaId' : 'capaMidiaId';
+      return Promise.resolve({ tipo: 'imagem-invalida', campo });
+    }
     const versao = (this.porRestaurante.get(restauranteId)?.versao ?? 0) + 1;
-    this.porRestaurante.set(restauranteId, { ...personalizacao, versao });
-    return Promise.resolve(versao);
+    const guardada = { ...personalizacao, versao, logo, capa };
+    this.porRestaurante.set(restauranteId, guardada);
+    this.autores.push(autorId);
+    return Promise.resolve({ tipo: 'publicada', guardada });
   }
 }
 

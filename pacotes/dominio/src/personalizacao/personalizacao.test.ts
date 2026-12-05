@@ -3,10 +3,13 @@ import { CODIGOS } from '../compartilhado/codigos.ts';
 import { ehLinkDoGoogle } from './link-google.ts';
 import { criarPersonalizacao, type DadosDaPersonalizacao } from './personalizacao.ts';
 
+const LOGO = '0193a2b4-5c6d-7e8f-9a0b-1c2d3e4f5a6b';
+
 const VALIDA: DadosDaPersonalizacao = {
+  nome: 'Brasa e Trigo',
   corMarca: '#B4441F',
-  logoUrl: '/midias/restaurantes/logo.webp',
-  capaUrl: null,
+  logoMidiaId: LOGO,
+  capaMidiaId: null,
   frase: 'Cozinha de fogo e pão de fermentação natural',
   linkAvaliacaoGoogle: 'https://g.page/r/brasa-e-trigo/review',
   textos: {
@@ -81,24 +84,35 @@ describe('criarPersonalizacao', () => {
     expect(!resultado.ok && resultado.erro.detalhes).toEqual({ campo: 'boasVindas', limite: 140 });
   });
 
-  it.each([
-    'https://evil.com/logo.png',
-    '//evil.com/midias/logo.png',
-    '/midias/../segredo.png',
-    '/midias//logo.png',
-    '/midias/logo.svg',
-    'javascript:alert(1)',
-  ])('recusa logo fora das mídias internas: %s', (logoUrl) => {
-    const resultado = criarPersonalizacao({ ...VALIDA, logoUrl });
+  it.each(['https://evil.com/logo.png', '/midias/logo.webp', 'nao-e-uuid', ''])(
+    'recusa logo que não é id de mídia: %s',
+    (logoMidiaId) => {
+      const resultado = criarPersonalizacao({ ...VALIDA, logoMidiaId });
+      expect(!resultado.ok && resultado.erro).toMatchObject({
+        codigo: CODIGOS.PERSONALIZACAO_PUBLICAR_IMAGEM_INVALIDA,
+        detalhes: { campo: 'logoMidiaId' },
+      });
+    },
+  );
+
+  it('logo e capa nulas seguem nulas; o id da mídia passa como veio', () => {
+    const resultado = criarPersonalizacao({ ...VALIDA, capaMidiaId: null });
+    expect(resultado.ok && [resultado.valor.logoMidiaId, resultado.valor.capaMidiaId]).toEqual([LOGO, null]);
+  });
+
+  it.each(['', '   ', '---', 'x'.repeat(81)])('recusa nome vazio ou longo demais: "%s"', (nome) => {
+    const resultado = criarPersonalizacao({ ...VALIDA, nome });
     expect(!resultado.ok && resultado.erro).toMatchObject({
-      codigo: CODIGOS.PERSONALIZACAO_PUBLICAR_IMAGEM_INVALIDA,
-      detalhes: { campo: 'logoUrl' },
+      codigo: CODIGOS.PERSONALIZACAO_PUBLICAR_NOME_INVALIDO,
+      detalhes: { campo: 'nome', limite: 80 },
     });
   });
 
-  it('logo e capa vazias viram nulo', () => {
-    const resultado = criarPersonalizacao({ ...VALIDA, logoUrl: ' ', capaUrl: '' });
-    expect(resultado.ok && [resultado.valor.logoUrl, resultado.valor.capaUrl]).toEqual([null, null]);
+  it('limpa espaços do nome como na criação e aceita 80 caracteres com acento', () => {
+    const resultado = criarPersonalizacao({ ...VALIDA, nome: `  Brasa   e  Trigo ` });
+    const longo = criarPersonalizacao({ ...VALIDA, nome: 'ã'.repeat(80) });
+    expect(resultado.ok && resultado.valor.nome).toBe('Brasa e Trigo');
+    expect(longo.ok && longo.valor.nome).toBe('ã'.repeat(80));
   });
 
   it('conta caracteres, não unidades de código (acentos)', () => {

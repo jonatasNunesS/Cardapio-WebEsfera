@@ -83,6 +83,8 @@ class ClienteDoPainel {
     return resposta.corpo;
   }
 
+  nomeDoRestaurante = '';
+
   async entrar(nome: string): Promise<string> {
     this.csrf = ((await this.exigir('GET', '/api/v1/csrf')) as { token: string }).token;
     const sufixo = `${process.env.SUFIXO_E2E ?? '0'}-${String(Date.now())}-${String(Math.random()).slice(2, 8)}`;
@@ -91,8 +93,9 @@ class ClienteDoPainel {
       email: `cliente-${sufixo}@brasa.com.br`,
       senha: 'cavalo-bateria-grampo-azul',
     });
+    this.nomeDoRestaurante = `${nome} ${sufixo}`;
     return (
-      (await this.exigir('POST', '/api/v1/restaurante', { nome: `${nome} ${sufixo}` })) as { slug: string }
+      (await this.exigir('POST', '/api/v1/restaurante', { nome: this.nomeDoRestaurante })) as { slug: string }
     ).slug;
   }
 }
@@ -114,9 +117,10 @@ export async function semearRestaurante(
   const slug = await painel.entrar(opcoes.nome);
   if (opcoes.corMarca !== undefined || opcoes.linkAvaliacaoGoogle !== undefined) {
     await painel.exigir('PUT', '/api/v1/restaurante/personalizacao', {
+      nome: painel.nomeDoRestaurante,
       corMarca: opcoes.corMarca ?? '#B4441F',
-      logoUrl: null,
-      capaUrl: null,
+      logoMidiaId: null,
+      capaMidiaId: null,
       frase: 'Cozinha de fogo e pão de fermentação natural',
       linkAvaliacaoGoogle: opcoes.linkAvaliacaoGoogle ?? null,
       linkInstagram: opcoes.linkInstagram ?? null,

@@ -9,7 +9,7 @@ import type {
   ResolucaoDoCardapio,
 } from '../portas/fonte-do-cardapio-publico.ts';
 import { buscarPratos } from './buscar-pratos.ts';
-import { obterCardapioPublicado } from './obter-cardapio-publicado.ts';
+import { montarCardapioPublicado, obterCardapioPublicado } from './obter-cardapio-publicado.ts';
 
 const RID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const ENDERECOS = { urlPublica: (caminho: string) => `https://midia.exemplo/${caminho}` };
@@ -184,6 +184,28 @@ describe('cardápio público', () => {
     );
     expect(ausente.ok).toBe(false);
     expect(antigo.ok && antigo.valor).toEqual({ tipo: 'redirecionar', slug: 'novo' });
+  });
+
+  it('logo e capa saem das mídias do nosso armazenamento; sem imagem, nulo', () => {
+    const foto: Derivados = { tipo: 'foto', imagem: VIDEO_PRONTO.imagem };
+    const personalizacao = {
+      corMarca: '#B4441F',
+      corSobreMarca: '#FFFFFF',
+      corMarcaTexto: '#B4441F',
+      frase: '',
+      linkAvaliacaoGoogle: null,
+      linkInstagram: null,
+      textos: { boasVindas: '', aoChamarGarcom: '', restauranteFechado: 'Fechado' },
+      logo: foto,
+      capa: null,
+    };
+    const montado = montarCardapioPublicado({ ...dados(1), personalizacao }, ENDERECOS);
+
+    expect(montado.personalizacao).toMatchObject({
+      logoUrl: `https://midia.exemplo/${PREFIXO}imagem-640.webp`,
+      capaUrl: null,
+    });
+    expect(montado.personalizacao).not.toHaveProperty('logo');
   });
 
   it('prato com vídeo pronto traz capa, mp4, webm e os srcset; sem mídia, traz nulo', async () => {

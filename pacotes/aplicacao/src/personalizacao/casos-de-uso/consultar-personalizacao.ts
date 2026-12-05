@@ -1,15 +1,13 @@
 import { CODIGOS } from '@cardapio/dominio';
 import { ErroEstadoInconsistente } from '../../compartilhado/erros/erro-estado-inconsistente.ts';
 import type { AcessoAoRestaurante } from '../../compartilhado/acesso.ts';
-import type {
-  PersonalizacaoGuardada,
-  RepositorioDePersonalizacao,
-} from '../portas/repositorio-de-personalizacao.ts';
+import type { DependenciasDaPersonalizacao } from '../dependencias.ts';
+import { paraOPainel, type PersonalizacaoParaOPainel } from '../personalizacao-para-o-painel.ts';
 
 export async function consultarPersonalizacao(
-  dependencias: { readonly personalizacoes: RepositorioDePersonalizacao },
+  dependencias: DependenciasDaPersonalizacao,
   acesso: AcessoAoRestaurante,
-): Promise<PersonalizacaoGuardada> {
+): Promise<PersonalizacaoParaOPainel> {
   const guardada = await dependencias.personalizacoes.buscar(acesso.restauranteId);
   if (guardada === null) {
     throw new ErroEstadoInconsistente(
@@ -18,5 +16,5 @@ export async function consultarPersonalizacao(
       { modulo: 'personalizacao', casoDeUso: 'ConsultarPersonalizacao', restauranteId: acesso.restauranteId },
     );
   }
-  return guardada;
+  return paraOPainel(guardada, dependencias.enderecos);
 }

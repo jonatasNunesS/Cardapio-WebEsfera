@@ -1,8 +1,13 @@
 import type { Derivados, MotivoDaRecusa, SituacaoDaMidia, TipoDeMidia } from '@cardapio/dominio';
 
+export type FinalidadeDaIdentidade = 'logo' | 'capa';
+
+export type FinalidadeDaMidia = 'prato' | FinalidadeDaIdentidade;
+
 export interface MidiaRegistrada {
   readonly id: string;
-  readonly pratoId: string;
+  readonly finalidade: FinalidadeDaMidia;
+  readonly pratoId: string | null;
   readonly tipo: TipoDeMidia;
   readonly situacao: SituacaoDaMidia;
   readonly tipoConteudo: string;
@@ -22,6 +27,17 @@ export interface NovaMidia {
   readonly tamanhoBytes: number;
 }
 
+export interface NovaImagemDaIdentidade {
+  readonly finalidade: FinalidadeDaIdentidade;
+  readonly tipoConteudo: string;
+  readonly tamanhoBytes: number;
+}
+
+export interface ImagemDaIdentidadeCriada {
+  readonly midiaId: string;
+  readonly caminhoOriginal: string;
+}
+
 export type DesfechoDaCriacao =
   | { readonly tipo: 'criada'; readonly midiaId: string; readonly caminhoOriginal: string }
   | { readonly tipo: 'prato-inexistente' };
@@ -35,6 +51,7 @@ export interface MidiasDoPrato {
 
 export interface RepositorioDeMidias {
   criar(restauranteId: string, nova: NovaMidia): Promise<DesfechoDaCriacao>;
+  criarDaIdentidade(restauranteId: string, nova: NovaImagemDaIdentidade): Promise<ImagemDaIdentidadeCriada>;
   obter(restauranteId: string, midiaId: string): Promise<MidiaRegistrada | null>;
   solicitarProcessamento(
     restauranteId: string,

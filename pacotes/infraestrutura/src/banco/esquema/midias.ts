@@ -7,7 +7,10 @@ export const midias = pgTable(
   {
     restauranteId: restauranteId(),
     id: idUuidV7(),
-    pratoId: uuid('prato_id').notNull(),
+    finalidade: text('finalidade', { enum: ['prato', 'logo', 'capa'] })
+      .notNull()
+      .default('prato'),
+    pratoId: uuid('prato_id'),
     tipo: text('tipo', { enum: ['foto', 'video'] }).notNull(),
     situacao: text('situacao', { enum: ['enviando', 'processando', 'pronta', 'falhou'] })
       .notNull()

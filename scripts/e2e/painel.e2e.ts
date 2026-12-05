@@ -33,7 +33,7 @@ test('dono cria a conta, o restaurante e publica a cor sugerida depois da reprov
   await expect(pagina.getByRole('heading', { level: 1, name: 'Personalização' })).toBeVisible();
   const cor = pagina.getByLabel('Cor em hexadecimal');
   await cor.fill('#E0B000');
-  await pagina.getByRole('button', { name: 'Publicar' }).click();
+  await pagina.getByRole('button', { name: 'Publicar no cardápio' }).click();
 
   await expect(cor).toHaveAttribute('aria-invalid', 'true');
   await expect(cor).toHaveAccessibleDescription(/ilegível no cardápio/);
@@ -46,9 +46,10 @@ test('dono cria a conta, o restaurante e publica a cor sugerida depois da reprov
 
   await pagina.getByRole('button', { name: 'Usar este tom' }).click();
   await expect(cor).toHaveValue('#A88400');
-  await pagina.getByRole('button', { name: 'Publicar' }).click();
+  await pagina.getByRole('button', { name: 'Publicar no cardápio' }).click();
 
-  await expect(pagina.getByText('Personalização publicada.')).toBeVisible();
+  await expect(pagina.getByText('Publicado no cardápio.')).toBeVisible();
+  await expect(pagina.getByText('Tudo publicado')).toBeVisible();
   await expect(cor).not.toHaveAttribute('aria-invalid');
   await semViolacoesDeAcessibilidade(pagina);
   await demonstrar(pagina, '04-cor-sugerida-publicada');

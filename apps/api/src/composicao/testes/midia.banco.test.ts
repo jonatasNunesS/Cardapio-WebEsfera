@@ -1,13 +1,16 @@
 import {
+  ROTAS_DO_PAINEL,
   rotaCom,
   ROTAS_DA_MIDIA_NO_PAINEL as MIDIA,
   ROTAS_DO_CARDAPIO_NO_PAINEL as PAINEL,
   ROTAS_DO_CARDAPIO_PUBLICO as PUBLICO,
   type CategoriaNoPainel,
+  type MidiaNoPainel,
   type PratoNoPainel,
   type RespostaCardapioPublico,
   type RespostaMidiasDoPrato,
   type RespostaPedidoDeEnvio,
+  type RespostaPersonalizacao,
 } from '@cardapio/contratos';
 import {
   consultarComUrl,
@@ -196,5 +199,72 @@ describe('mídia pela API', () => {
       },
     });
     expect(deB).toBeNull();
+  });
+
+  it('logo e capa: envio só de foto, publicação com nome, cardápio público com a URL do armazenamento', async () => {
+    const a = await donoComRestaurante(servidor, HOSTS.painel, 'Identidade A');
+    const b = await donoComRestaurante(servidor, HOSTS.painel, 'Identidade B');
+    const foto = { tipoConteudo: 'image/png', tamanhoBytes: 15 };
+    const video = await a.navegador.pedir(
+      'POST',
+      rotaCom(MIDIA.enviosDaIdentidade, { finalidade: 'logo' }),
+      VIDEO,
+    );
+    const outra = await a.navegador.pedir(
+      'POST',
+      rotaCom(MIDIA.enviosDaIdentidade, { finalidade: 'fundo' }),
+      foto,
+    );
+    const envio = (
+      await a.navegador.pedir('POST', rotaCom(MIDIA.enviosDaIdentidade, { finalidade: 'logo' }), foto)
+    ).json<RespostaPedidoDeEnvio>();
+    const rotaDaImagem = rotaCom(MIDIA.imagemDaIdentidade, { finalidade: 'logo', id: envio.midiaId });
+    const consulta = (await a.navegador.pedir('GET', rotaDaImagem)).json<MidiaNoPainel>();
+    const deB = await b.navegador.pedir('GET', rotaDaImagem);
+
+    expect([video.statusCode, outra.statusCode, deB.statusCode]).toEqual([422, 400, 404]);
+    expect(consulta).toMatchObject({ id: envio.midiaId, tipo: 'foto', situacao: 'enviando' });
+
+    const [linha] = await comoAdmin('SELECT restaurante_id FROM midias WHERE id = $1', [envio.midiaId]);
+    const caminho = `r/${String(linha?.restaurante_id)}/midias/${envio.midiaId}/imagem-640.webp`;
+    const corpo = {
+      nome: 'Identidade Nova',
+      corMarca: '#B4441F',
+      logoMidiaId: envio.midiaId,
+      capaMidiaId: null,
+      frase: '',
+      linkAvaliacaoGoogle: null,
+      textos: { boasVindas: 'Olá', aoChamarGarcom: 'Já vamos', restauranteFechado: 'Fechado' },
+    };
+    const antesDePronta = await a.navegador.pedir('PUT', ROTAS_DO_PAINEL.personalizacao, corpo);
+    await comoAdmin(
+      `UPDATE midias SET situacao = 'pronta', derivados = $2, pronta_em = now() WHERE id = $1`,
+      [
+        envio.midiaId,
+        JSON.stringify({
+          tipo: 'foto',
+          imagem: {
+            largura: 640,
+            altura: 640,
+            variantes: [{ caminho, bytes: 1, formato: 'webp', largura: 640 }],
+          },
+        }),
+      ],
+    );
+    const deOutro = await b.navegador.pedir('PUT', ROTAS_DO_PAINEL.personalizacao, corpo);
+    const publicada = await a.navegador.pedir('PUT', ROTAS_DO_PAINEL.personalizacao, corpo);
+    const publico = (
+      await new Navegador(servidor, HOSTS.cardapio, ipUnico()).pedir(
+        'GET',
+        rotaCom(PUBLICO.cardapio, { slug: a.slug }),
+      )
+    ).json<RespostaCardapioPublico>();
+    const base = VARIAVEIS_DO_ARMAZENAMENTO_DE_TESTE.URL_PUBLICA_MIDIA;
+
+    expect(antesDePronta.json()).toMatchObject({ codigo: 'PERSONALIZACAO_PUBLICAR_IMAGEM_INVALIDA' });
+    expect(deOutro.json()).toMatchObject({ codigo: 'PERSONALIZACAO_PUBLICAR_IMAGEM_INVALIDA' });
+    expect(publicada.json<RespostaPersonalizacao>().logo?.src).toBe(`${base}/${caminho}`);
+    expect(publico.restaurante).toMatchObject({ nome: 'Identidade Nova', slug: a.slug });
+    expect(publico.personalizacao).toMatchObject({ logoUrl: `${base}/${caminho}`, capaUrl: null });
   });
 });
