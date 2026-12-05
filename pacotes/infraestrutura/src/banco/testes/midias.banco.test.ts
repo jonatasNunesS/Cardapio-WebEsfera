@@ -123,7 +123,7 @@ describe('mídias no Postgres', () => {
     });
   });
 
-  it('trocar: a nova pronta substitui a antiga, que é descartada com evento para a limpeza', async () => {
+  it('trocar: a nova pronta substitui a antiga, que sai com evento de remoção atrasada', async () => {
     const { restauranteId, pratoId } = await pratoDeTeste();
     const antiga = await processando(restauranteId, pratoId);
     await midias.concluir(restauranteId, antiga.midiaId, 1, derivadosDe(restauranteId, antiga.midiaId));
@@ -134,11 +134,13 @@ describe('mídias no Postgres', () => {
       await midias.concluir(restauranteId, nova.midiaId, 1, derivadosDe(restauranteId, nova.midiaId)),
     ).toBe('publicada');
     expect(await midias.obter(restauranteId, antiga.midiaId)).toMatchObject({ descartada: true });
-    expect((await eventos(restauranteId)).map((evento) => evento.tipo_evento)).toEqual([
+    const lista = await eventos(restauranteId);
+    expect(lista.map((evento) => evento.tipo_evento)).toEqual([
       'MidiaEnviada',
       'MidiaEnviada',
-      'MidiaDescartada',
+      'MidiaSubstituida',
     ]);
+    expect(lista.at(-1)?.carga.midiaId).toBe(antiga.midiaId);
   });
 
   it('envio novo antes de processar descarta o pendente; remover descarta tudo e limpa o prato', async () => {
