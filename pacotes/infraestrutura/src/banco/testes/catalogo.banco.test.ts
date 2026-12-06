@@ -67,6 +67,11 @@ async function permissoesDoSistema(): Promise<Record<string, string[]>> {
   );
 }
 
+const AUXILIARES_DAS_FUNCOES_PRIVILEGIADAS = [
+  { objeto: 'funcao app.admin_completo(text)', dono: 'funcoes_privilegiadas' },
+  { objeto: 'funcao app.admin_da_sessao(text,text[])', dono: 'funcoes_privilegiadas' },
+];
+
 describe('catálogo do banco', () => {
   it('1. toda tabela de restaurante tem RLS ligado, forçado e política com USING e WITH CHECK para app_runtime', async () => {
     const linhas = await consultarComoAdmin<{
@@ -115,7 +120,7 @@ describe('catálogo do banco', () => {
     }
   });
 
-  it('3. papéis da aplicação não são superusuários nem têm BYPASSRLS, e as tabelas são do cardapio_dono', async () => {
+  it('3. papéis da aplicação não são superusuários nem têm BYPASSRLS, e todo objeto dos esquemas é do cardapio_dono', async () => {
     const papeis = await consultarComoAdmin<{
       nome: string;
       superusuario: boolean;
@@ -132,10 +137,28 @@ describe('catálogo do banco', () => {
         papel.nome === 'funcoes_privilegiadas' ? { ignoraRls: true, login: false } : { ignoraRls: false };
       expect(papel, papel.nome).toMatchObject({ superusuario: false, ...esperado });
     }
-    const donos = await consultarComoAdmin<{ dono: string }>(
-      `SELECT DISTINCT tableowner AS dono FROM pg_tables WHERE schemaname IN ('public', 'app', 'migracoes')`,
+    const errados = await consultarComoAdmin<{ objeto: string; dono: string }>(
+      `SELECT objeto, dono FROM (
+         SELECT format('%s %s.%s', c.relkind, n.nspname, c.relname) AS objeto, pg_get_userbyid(c.relowner) AS dono
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname IN ('public', 'app', 'migracoes')
+         UNION ALL
+         SELECT format('funcao %s', p.oid::regprocedure), pg_get_userbyid(p.proowner)
+           FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+          WHERE n.nspname IN ('public', 'app', 'migracoes') AND NOT p.prosecdef
+         UNION ALL
+         SELECT format('tipo %s.%s', n.nspname, t.typname), pg_get_userbyid(t.typowner)
+           FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+          WHERE n.nspname IN ('public', 'app', 'migracoes')
+            AND (t.typtype IN ('e', 'd', 'r', 'm') OR (t.typtype = 'c'
+              AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = t.typrelid AND c.relkind = 'c')))
+         UNION ALL
+         SELECT format('esquema %s', nspname), pg_get_userbyid(nspowner)
+           FROM pg_namespace WHERE nspname IN ('app', 'migracoes')
+       ) objetos
+       WHERE dono <> 'cardapio_dono' ORDER BY objeto`,
     );
-    expect(donos).toEqual([{ dono: 'cardapio_dono' }]);
+    expect(errados).toEqual(AUXILIARES_DAS_FUNCOES_PRIVILEGIADAS);
   });
 
   it.each(['cardapio_api', 'cardapio_worker'])(

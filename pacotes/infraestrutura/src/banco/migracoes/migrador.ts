@@ -5,6 +5,7 @@ import { lerMigracoes, MARCA_PASSO, type Migracao } from './ler-migracoes.ts';
 const { Client } = pg;
 
 const CHAVE_DA_TRAVA = 7_284_120_001;
+const PAPEL_DAS_MIGRACOES = 'cardapio_dono';
 
 export interface RelatorioDeMigracao {
   readonly aplicadas: readonly string[];
@@ -18,7 +19,7 @@ interface LinhaAplicada {
 }
 
 async function prepararControle(cliente: ClientBase): Promise<void> {
-  await cliente.query('SET ROLE cardapio_dono');
+  await cliente.query(`SET ROLE ${PAPEL_DAS_MIGRACOES}`);
   await cliente.query('CREATE SCHEMA IF NOT EXISTS migracoes');
   await cliente.query(`CREATE TABLE IF NOT EXISTS migracoes.aplicadas (
     numero integer PRIMARY KEY,
@@ -68,10 +69,13 @@ function falhaAoAplicar(migracao: Migracao, causa: unknown): ErroAplicacao {
   );
 }
 
+// Cada migração começa com o papel dono, mesmo que a anterior tenha feito RESET ROLE: docs/adr/0020-admin-da-plataforma.md
 async function aplicarEmTransacao(cliente: ClientBase, migracao: Migracao): Promise<void> {
   await cliente.query('BEGIN');
   try {
+    await cliente.query(`SET LOCAL ROLE ${PAPEL_DAS_MIGRACOES}`);
     await cliente.query(migracao.sql);
+    await cliente.query(`SET LOCAL ROLE ${PAPEL_DAS_MIGRACOES}`);
     await registrar(cliente, migracao);
     await cliente.query('COMMIT');
   } catch (erro) {
@@ -82,8 +86,10 @@ async function aplicarEmTransacao(cliente: ClientBase, migracao: Migracao): Prom
 
 async function aplicarSemTransacao(cliente: ClientBase, migracao: Migracao): Promise<void> {
   for (const passo of migracao.sql.split(MARCA_PASSO)) {
+    await cliente.query(`SET ROLE ${PAPEL_DAS_MIGRACOES}`);
     await cliente.query(passo);
   }
+  await cliente.query(`SET ROLE ${PAPEL_DAS_MIGRACOES}`);
   await registrar(cliente, migracao);
 }
 
