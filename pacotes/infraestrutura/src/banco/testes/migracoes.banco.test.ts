@@ -7,13 +7,16 @@ import { migrarPorUrl } from '../migracoes/migrador.ts';
 import pg from 'pg';
 import { apagarBanco, criarBancoVazio, PASTA_MIGRACOES, urlAdminDeTeste } from './preparar-banco-de-teste.ts';
 
-async function consultarComoAdminEm(urlDoBanco: string, texto: string): Promise<{ total: number }[]> {
+async function consultarComoAdminEm<T extends object = { total: number }>(
+  urlDoBanco: string,
+  texto: string,
+): Promise<T[]> {
   const url = new URL(urlAdminDeTeste());
   url.pathname = new URL(urlDoBanco).pathname;
   const cliente = new pg.Client({ connectionString: url.toString() });
   await cliente.connect();
   try {
-    return (await cliente.query<{ total: number }>(texto)).rows;
+    return (await cliente.query<T & pg.QueryResultRow>(texto)).rows;
   } finally {
     await cliente.end();
   }
@@ -75,6 +78,33 @@ describe('16. migrações', () => {
       aplicadas: [`${PROXIMA}_indice_concorrente`],
       jaAplicadas: VERSIONADAS.length,
     });
+  });
+
+  it('cada migração roda como cardapio_dono, mesmo depois de outra fazer RESET ROLE', async () => {
+    const seguinte = String(VERSIONADAS.length + 2).padStart(4, '0');
+    const depois = String(VERSIONADAS.length + 3).padStart(4, '0');
+    const cabecalho = "SET LOCAL lock_timeout = '5s';\nSET LOCAL statement_timeout = '60s';\n";
+    writeFileSync(
+      path.join(pastaCopia, `${seguinte}_reseta_papel.sql`),
+      `${cabecalho}CREATE TABLE public.exemplo_antes_do_reset (id integer);\nRESET ROLE;\n`,
+    );
+    writeFileSync(
+      path.join(pastaCopia, `${depois}_depois_do_reset.sql`),
+      `${cabecalho}CREATE TABLE public.exemplo_depois_do_reset (id integer);\n`,
+    );
+
+    const relatorio = await migrarPorUrl(urlMigracao, pastaCopia);
+
+    expect(relatorio.aplicadas).toEqual([`${seguinte}_reseta_papel`, `${depois}_depois_do_reset`]);
+    const donos = await consultarComoAdminEm(
+      urlMigracao,
+      `SELECT tablename AS tabela, tableowner AS dono FROM pg_tables
+        WHERE tablename IN ('exemplo_antes_do_reset', 'exemplo_depois_do_reset') ORDER BY tablename`,
+    );
+    expect(donos).toEqual([
+      { tabela: 'exemplo_antes_do_reset', dono: 'cardapio_dono' },
+      { tabela: 'exemplo_depois_do_reset', dono: 'cardapio_dono' },
+    ]);
   });
 
   it('falham se o checksum de uma migração já aplicada mudar', async () => {

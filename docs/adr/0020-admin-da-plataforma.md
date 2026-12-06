@@ -69,12 +69,22 @@ admin.
    Ela zera o TOTP, apaga os códigos de recuperação, troca a senha por uma
    temporária, revoga as sessões e audita com autor `sistema`.
 
-### Nota sobre a migração 0026
+### Papel nas migrações
 
-A 0024 termina com `RESET ROLE` de sessão. Migrações aplicadas depois dela na
-mesma execução rodam como `cardapio_migracao`. Por isso a 0026 faz
-`SET LOCAL ROLE cardapio_dono` logo após o cabeçalho de tempos limite, para
-que tabela e funções nasçam com o dono certo.
+A 0024 termina com `RESET ROLE` de sessão. Antes da correção, as migrações
+aplicadas depois dela na mesma execução rodavam como `cardapio_migracao`, e a
+0026 precisou de `SET LOCAL ROLE cardapio_dono` no próprio arquivo.
+
+Desde a correção, o migrador faz `SET LOCAL ROLE cardapio_dono` logo depois do
+`BEGIN` de cada migração, e de novo antes de registrá-la. Nas migrações sem
+transação, faz `SET ROLE cardapio_dono` antes de cada passo. Nenhum arquivo
+precisa definir o papel, e um `RESET ROLE` dentro de uma migração não afeta a
+seguinte. O teste de catálogo confere o dono de todo objeto dos esquemas
+`public`, `app` e `migracoes`: relações, funções, tipos e os esquemas.
+
+As funções auxiliares `app.admin_completo` e `app.admin_da_sessao` são de
+`funcoes_privilegiadas` por decisão da 0022: sem EXECUTE para PUBLIC, só as
+funções SECURITY DEFINER as chamam.
 
 ## Consequências
 

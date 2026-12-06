@@ -228,6 +228,9 @@ export function criarRepositorioDeMidias(banco: AcessoAoBanco): RepositorioDeMid
         if (prato === undefined) {
           return false;
         }
+        if (prato.midia_id !== null) {
+          await descartar(transacao, sql`id = ${prato.midia_id}`, 'MidiaSubstituida');
+        }
         await descartar(transacao, sql`prato_id = ${pratoId}`);
         if (prato.midia_id !== null) {
           await transacao.execute(
