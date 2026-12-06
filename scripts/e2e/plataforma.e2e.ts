@@ -118,3 +118,36 @@ test('admin suspende: o cliente vê o cardápio mas o pedido é recusado; reativ
   await cliente.getByRole('button', { name: 'Enviar pedido' }).click();
   await expect(cliente.getByRole('heading', { level: 1, name: 'Pedido 1' })).toBeVisible();
 });
+
+test('admin troca o endereço pela tela; o QR Code impresso antes continua abrindo a mesa', async ({
+  page: cliente,
+  browser: navegador,
+}) => {
+  const restaurante = await semearRestaurante({
+    nome: 'Brasa Endereco',
+    pratos: [{ nome: 'Picanha da casa', precoCentavos: 8900 }],
+  });
+  const contextoDoAdmin = await navegador.newContext();
+  await entrarComoAdmin(contextoDoAdmin);
+  const admin = await contextoDoAdmin.newPage();
+  const slugNovo = `endereco-novo-${String(Date.now()).slice(-6)}`;
+
+  await admin.goto(`${URL_DO_ADMIN}/restaurantes/${restaurante.slug}`);
+  await admin.getByLabel('Endereço novo', { exact: true }).fill(slugNovo);
+  await admin.getByLabel('Repita o endereço novo').fill(slugNovo);
+  await admin.getByLabel('Motivo da troca').fill('Mudou de nome');
+  await admin.getByRole('button', { name: 'Trocar endereço' }).click();
+
+  await expect(admin).toHaveURL(`${URL_DO_ADMIN}/restaurantes/${slugNovo}`);
+  await expect(admin.getByText(`Endereço atual: ${slugNovo}.`, { exact: false })).toBeVisible();
+  const anteriores = admin.getByRole('table', { name: 'Endereços anteriores' });
+  await expect(anteriores.getByRole('rowheader', { name: restaurante.slug, exact: true })).toBeVisible();
+  const auditoria = admin.getByRole('table', { name: 'Ações do admin neste restaurante' });
+  await expect(auditoria.getByRole('cell', { name: 'Endereço trocado' })).toBeVisible();
+  await semViolacoesDeAcessibilidade(admin);
+
+  await cliente.goto(`${URL_DO_CARDAPIO}${restaurante.caminho}`);
+  await expect(cliente.getByRole('heading', { level: 1, name: 'Você está na Mesa 12' })).toBeVisible();
+  await cliente.getByRole('button', { name: 'Ver cardápio' }).click();
+  await expect(cliente.getByRole('link', { name: 'Picanha da casa' }).first()).toBeVisible();
+});
