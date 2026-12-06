@@ -202,11 +202,11 @@ export class MidiasEmMemoria implements RepositorioDeMidias {
     if (prato?.restauranteId !== restauranteId) {
       return Promise.resolve(false);
     }
-    const ids = [prato.midiaId, ...this.pendentes(restauranteId, pratoId).map((midia) => midia.id)];
-    for (const id of ids) {
-      if (id !== null) {
-        this.descartar(restauranteId, id);
-      }
+    if (prato.midiaId !== null) {
+      this.descartar(restauranteId, prato.midiaId, 'MidiaSubstituida');
+    }
+    for (const midia of this.pendentes(restauranteId, pratoId)) {
+      this.descartar(restauranteId, midia.id);
     }
     this.pratos.set(pratoId, { restauranteId, midiaId: null });
     return Promise.resolve(true);

@@ -143,7 +143,7 @@ describe('mídias no Postgres', () => {
     expect(lista.at(-1)?.carga.midiaId).toBe(antiga.midiaId);
   });
 
-  it('envio novo antes de processar descarta o pendente; remover descarta tudo e limpa o prato', async () => {
+  it('envio novo antes de processar descarta o pendente; remover limpa o prato e adia a limpeza da publicada', async () => {
     const { restauranteId, pratoId } = await pratoDeTeste();
     const primeira = await processando(restauranteId, pratoId);
     const segunda = await processando(restauranteId, pratoId);
@@ -153,12 +153,13 @@ describe('mídias no Postgres', () => {
     expect(await midias.removerDoPrato(restauranteId, pratoId)).toBe(true);
     expect(await midias.listarDoPrato(restauranteId, pratoId)).toEqual({ atual: null, pendente: null });
     expect((await criarFonteDoCardapioPublico(banco).ler(restauranteId)).midias).toEqual({});
-    const descartadas = (await eventos(restauranteId)).filter(
-      (evento) => evento.tipo_evento === 'MidiaDescartada',
-    );
-    expect(descartadas.map((evento) => evento.carga.midiaId).sort()).toEqual(
-      [primeira.midiaId, segunda.midiaId].sort(),
-    );
+    const descartes = (await eventos(restauranteId))
+      .filter((evento) => evento.tipo_evento !== 'MidiaEnviada')
+      .map((evento) => [evento.tipo_evento, evento.carga.midiaId]);
+    expect(descartes).toEqual([
+      ['MidiaDescartada', primeira.midiaId],
+      ['MidiaSubstituida', segunda.midiaId],
+    ]);
   });
 
   it('mídia removida durante o processamento não volta ao prato e gera novo evento de limpeza', async () => {

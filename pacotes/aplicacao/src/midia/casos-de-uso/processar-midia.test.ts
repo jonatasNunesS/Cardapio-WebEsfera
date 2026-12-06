@@ -173,6 +173,17 @@ describe('processar mídia', () => {
     expect(restantes.some((caminho) => caminho.includes(segunda.midiaId))).toBe(true);
   });
 
+  it('remover a mídia publicada sem pôr outra no lugar adia a limpeza, como na troca', async () => {
+    const pedido = await emProcessamento();
+    await processarMidia(dependencias(), pedido);
+
+    expect(await midias.removerDoPrato(A, pratoId)).toBe(true);
+    expect(midias.pratos.get(pratoId)?.midiaId).toBeNull();
+    expect(midias.eventos.filter((evento) => evento.tipo !== 'MidiaEnviada')).toEqual([
+      { restauranteId: A, tipo: 'MidiaSubstituida', midiaId: pedido.midiaId },
+    ]);
+  });
+
   it('mídia removida durante o processamento não é publicada e volta para a limpeza', async () => {
     const pedido = await emProcessamento();
     processador.aoGerar = () => midias.removerDoPrato(A, pratoId);
