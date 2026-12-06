@@ -23,6 +23,6 @@ export { planos } from './planos.ts';
 export { historicoSlugs, restaurantes } from './restaurantes.ts';
 export { contadoresPedido, itensPedido, pedidos } from './pedidos.ts';
 export { chamados } from './chamados.ts';
-export { convites, suspensoesRestaurante } from './plataforma.ts';
+export { acessosSuporte, convites, suspensoesRestaurante } from './plataforma.ts';
 export { codigosPareamentoTv, sessoesTv } from './telas-tv.ts';
 export { assinaturasPush } from './push.ts';

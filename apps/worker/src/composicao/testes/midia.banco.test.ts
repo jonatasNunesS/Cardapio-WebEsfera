@@ -238,7 +238,7 @@ describe('mídia no worker (Postgres, Garage e FFmpeg reais)', { timeout: 120_00
     expect(cardapio.midias[pratoId]?.tipo).toBe('foto');
   });
 
-  it('reprocessar o mesmo job não duplica derivados; trocar manda a antiga para a limpeza, que apaga do armazenamento', async () => {
+  it('reprocessar o mesmo job não duplica derivados; trocar manda a antiga para a limpeza atrasada, que apaga do armazenamento', async () => {
     const { acesso, pratoId } = await pratoNovo();
     const antiga = await enviar(acesso, pratoId, amostras.foto, 'image/jpeg');
     await processar(acesso.restauranteId, antiga);
@@ -255,7 +255,7 @@ describe('mídia no worker (Postgres, Garage e FFmpeg reais)', { timeout: 120_00
     const descartar = processadoresDaMidia(dependencias)['descartar-midia'];
     const apagados = await descartar?.({
       nome: 'descartar-midia',
-      dados: await jobDoEvento(acesso.restauranteId, 'MidiaDescartada', antiga),
+      dados: await jobDoEvento(acesso.restauranteId, 'MidiaSubstituida', antiga),
     });
 
     expect(apagados).toBe(9);

@@ -15,9 +15,9 @@ const SEM_PERMISSAO = criarErroDeNegocio(
   CODIGOS.FILAS_PAINEL_SEM_PERMISSAO,
   'O painel de filas é só para administradores.',
 );
-const ORIGEM_RECUSADA = criarErroDeNegocio(
-  CODIGOS.FILAS_PAINEL_ORIGEM_RECUSADA,
-  'A ação precisa partir do próprio painel de filas.',
+const SOMENTE_LEITURA = criarErroDeNegocio(
+  CODIGOS.FILAS_PAINEL_SOMENTE_LEITURA,
+  'O painel de filas é só para leitura. Reprocesse jobs com falha pela tela de falhas do admin.',
 );
 const METODOS_DE_LEITURA: ReadonlySet<string> = new Set(['GET', 'HEAD']);
 
@@ -51,11 +51,8 @@ function autorizar(opcoes: OpcoesDoPainelDeFilas) {
         STATUS_DAS_FALHAS,
       );
     }
-    if (
-      !METODOS_DE_LEITURA.has(requisicao.method) &&
-      requisicao.headers.origin !== `https://${opcoes.host}`
-    ) {
-      return enviarFalhaDeNegocio(requisicao, resposta, ORIGEM_RECUSADA, STATUS_DAS_FALHAS);
+    if (!METODOS_DE_LEITURA.has(requisicao.method)) {
+      return enviarFalhaDeNegocio(requisicao, resposta, SOMENTE_LEITURA, STATUS_DAS_FALHAS);
     }
     return undefined;
   };

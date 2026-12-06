@@ -60,7 +60,13 @@ async function travarPrato(transacao: Transacao, pratoId: string): Promise<Linha
   return rows[0];
 }
 
-async function descartar(transacao: Transacao, filtro: SQL): Promise<void> {
+type EventoDoDescarte = 'MidiaDescartada' | 'MidiaSubstituida';
+
+async function descartar(
+  transacao: Transacao,
+  filtro: SQL,
+  evento: EventoDoDescarte = 'MidiaDescartada',
+): Promise<void> {
   await transacao.execute(sql`
     WITH descartadas AS (
       UPDATE midias SET descartada_em = now(), atualizado_em = now()
@@ -68,7 +74,7 @@ async function descartar(transacao: Transacao, filtro: SQL): Promise<void> {
       RETURNING restaurante_id, id
     )
     INSERT INTO caixa_saida (restaurante_id, tipo_evento, carga)
-    SELECT restaurante_id, 'MidiaDescartada', jsonb_build_object('versao', 1, 'midiaId', id) FROM descartadas`);
+    SELECT restaurante_id, ${evento}, jsonb_build_object('versao', 1, 'midiaId', id) FROM descartadas`);
 }
 
 async function avisarDescarte(transacao: Transacao, midiaId: string): Promise<void> {
@@ -107,7 +113,7 @@ async function publicarNoPrato(
     return 'descartada';
   }
   if (prato.midia_id !== null) {
-    await descartar(transacao, sql`id = ${prato.midia_id}`);
+    await descartar(transacao, sql`id = ${prato.midia_id}`, 'MidiaSubstituida');
   }
   await transacao.execute(
     sql`UPDATE pratos SET midia_id = ${midia.id}, atualizado_em = now() WHERE id = ${midia.pratoId}`,

@@ -59,6 +59,7 @@ export function ComRestaurante({
           <Link to="/mesas">Mesas e QR Codes</Link>
           <Link to="/personalizacao">Personalização</Link>
           <Link to="/plano">Plano e cobrança</Link>
+          <Link to="/suporte">Suporte</Link>
         </nav>
         <BotaoSair />
       </header>

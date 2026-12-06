@@ -154,7 +154,7 @@ describe('processar mídia', () => {
     });
   });
 
-  it('trocar: a nova mídia pronta substitui a antiga, que vai para a limpeza e some do armazenamento', async () => {
+  it('trocar: a nova mídia pronta substitui a antiga, que vai para a limpeza atrasada', async () => {
     const primeira = await emProcessamento();
     await processarMidia(dependencias(), primeira);
     const segunda = await emProcessamento();
@@ -163,7 +163,7 @@ describe('processar mídia', () => {
     expect(midias.pratos.get(pratoId)?.midiaId).toBe(segunda.midiaId);
     expect(midias.eventos).toContainEqual({
       restauranteId: A,
-      tipo: 'MidiaDescartada',
+      tipo: 'MidiaSubstituida',
       midiaId: primeira.midiaId,
     });
     const apagados = await descartarMidia(dependencias(), primeira);

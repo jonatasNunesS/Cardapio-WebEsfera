@@ -28,30 +28,33 @@ Se o e-mail já existe, o comando não altera nada.
 
 - Com um código de recuperação: entra normalmente, digitando o código no
   lugar do de 6 dígitos. Cada código vale uma vez.
-- Sem códigos: até o M15 não há tela para zerar o segundo fator. Faça pelo
-  banco, com a credencial das migrações, e registre na auditoria:
+- Sem códigos: rode o script de emergência, numa máquina com acesso direto ao
+  banco e com a credencial das migrações em `URL_BANCO_MIGRACAO` (nunca
+  coloque a credencial no repositório nem no chat):
 
-  ```sql
-  UPDATE administradores
-     SET troca_de_senha_obrigatoria = true,
-         segredo_totp_cifrado = NULL,
-         segredo_totp_pendente_cifrado = NULL,
-         hash_senha = '<hash Argon2id de uma senha temporária nova>'
-   WHERE email = 'pessoa@webesfera.com.br';
-  UPDATE sessoes SET revogada_em = now()
-   WHERE administrador_id = (SELECT id FROM administradores WHERE email = 'pessoa@webesfera.com.br')
-     AND revogada_em IS NULL;
-  DELETE FROM codigos_recuperacao_admin
-   WHERE administrador_id = (SELECT id FROM administradores WHERE email = 'pessoa@webesfera.com.br');
+  ```sh
+  pnpm admin:zerar-segundo-fator --email pessoa@webesfera.com.br \
+    --motivo "Perdeu o celular" --responsavel "Seu nome"
   ```
+
+  O script chama `app.zerar_segundo_fator_admin`, que numa só transação:
+  - apaga o segredo TOTP e os códigos de recuperação;
+  - troca a senha por uma temporária e exige a troca no próximo acesso;
+  - revoga todas as sessões do admin;
+  - grava na auditoria `admin.segundo_fator.zerar`, com o motivo e o
+    responsável.
+
+  A senha temporária aparece uma vez no terminal; passe-a à pessoa por um
+  canal separado do e-mail. Se o e-mail não existir ou o admin estiver
+  inativo, nada é alterado. Decisão no ADR 0020.
 
   A pessoa refaz o primeiro acesso.
 
 ## Suspeita de senha de admin vazada
 
-Siga "Admin perdeu o celular" sem apagar o segredo TOTP se o celular está com
-a pessoa: troque a senha (`hash_senha` e `troca_de_senha_obrigatoria`) e
-revogue as sessões. Depois, leia o alerta 8 do
+Rode o script de "Admin perdeu o celular": ele troca a senha e revoga as
+sessões. Ele também zera o segredo TOTP, e a pessoa cadastra o segundo fator
+de novo no próximo acesso. Depois, leia o alerta 8 do
 [runbook do Sentry](sentry-alertas.md).
 
 ## Trocar a chave `CHAVE_CIFRA_TOTP`

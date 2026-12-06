@@ -32,7 +32,7 @@ import type {
 
 interface EventoGravado {
   readonly restauranteId: string;
-  readonly tipo: 'MidiaEnviada' | 'MidiaDescartada';
+  readonly tipo: 'MidiaEnviada' | 'MidiaDescartada' | 'MidiaSubstituida';
   readonly midiaId: string;
 }
 
@@ -65,9 +65,13 @@ export class MidiasEmMemoria implements RepositorioDeMidias {
     }
   }
 
-  private descartar(restauranteId: string, midiaId: string): void {
+  private descartar(
+    restauranteId: string,
+    midiaId: string,
+    tipo: 'MidiaDescartada' | 'MidiaSubstituida' = 'MidiaDescartada',
+  ): void {
     this.mudar(midiaId, { descartada: true });
-    this.eventos.push({ restauranteId, tipo: 'MidiaDescartada', midiaId });
+    this.eventos.push({ restauranteId, tipo, midiaId });
   }
 
   private pendentes(restauranteId: string, pratoId: string) {
@@ -168,7 +172,7 @@ export class MidiasEmMemoria implements RepositorioDeMidias {
     }
     const prato = this.pratos.get(midia.pratoId);
     if (prato?.midiaId != null) {
-      this.descartar(restauranteId, prato.midiaId);
+      this.descartar(restauranteId, prato.midiaId, 'MidiaSubstituida');
     }
     this.pratos.set(midia.pratoId, { restauranteId, midiaId });
     return Promise.resolve<DesfechoDaConclusao>('publicada');

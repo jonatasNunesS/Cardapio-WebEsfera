@@ -12,3 +12,4 @@ export * from './equipe/esquemas.ts';
 export * from './equipe/push.ts';
 export * from './equipe/tv.ts';
 export * from './plataforma/esquemas.ts';
+export * from './plataforma/gestao.ts';

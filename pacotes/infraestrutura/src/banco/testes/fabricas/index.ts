@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import type { Transacao } from '../../banco.ts';
 import {
+  acessosSuporte,
   assinaturas,
   assinaturasEmCriacao,
   pagosAposCancelamento,
@@ -344,6 +345,20 @@ export const FABRICAS: readonly Fabrica[] = [
       await transacao
         .insert(suspensoesRestaurante)
         .values({ restauranteId, motivo: 'Fábrica', suspensaPor: await administradorDaFabrica() });
+    },
+  },
+  {
+    tabela: 'acessos_suporte',
+    colunaDoRestaurante: 'restaurante_id',
+    async criar(transacao, restauranteId) {
+      const agora = new Date();
+      await transacao.insert(acessosSuporte).values({
+        restauranteId,
+        administradorId: await administradorDaFabrica(),
+        motivo: 'Fábrica',
+        iniciadoEm: agora,
+        expiraEm: new Date(agora.getTime() + 1_800_000),
+      });
     },
   },
   {

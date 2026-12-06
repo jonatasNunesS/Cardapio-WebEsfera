@@ -31,3 +31,17 @@ export const convites = pgTable(
   },
   (tabela) => [primaryKey({ columns: [tabela.restauranteId, tabela.id] })],
 );
+
+export const acessosSuporte = pgTable(
+  'acessos_suporte',
+  {
+    restauranteId: restauranteId(),
+    id: idUuidV7(),
+    administradorId: uuid('administrador_id').notNull(),
+    motivo: text('motivo').notNull(),
+    iniciadoEm: momento('iniciado_em').notNull(),
+    expiraEm: momento('expira_em').notNull(),
+    encerradoEm: momento('encerrado_em'),
+  },
+  (tabela) => [primaryKey({ columns: [tabela.restauranteId, tabela.id] })],
+);
