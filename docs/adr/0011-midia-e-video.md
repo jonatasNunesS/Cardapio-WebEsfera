@@ -190,8 +190,10 @@ na hospedagem.
   cliente com o cardápio guardado no aparelho não veja imagem quebrada. A mídia
   já fica marcada como descartada; só a remoção dos arquivos espera.
 - Desde o M15, a foto de prato trocada por outra também grava
-  `MidiaSubstituida`, com o mesmo atraso de 7 dias. Remover a foto sem trocar
-  continua com `MidiaDescartada` e limpeza imediata.
+  `MidiaSubstituida`, com o mesmo atraso de 7 dias. Remover a foto publicada
+  sem pôr outra no lugar também grava `MidiaSubstituida`. Só a mídia que
+  nunca foi publicada (envio pendente ou em processamento) usa
+  `MidiaDescartada`, com limpeza imediata, porque nenhum cliente a viu.
 - `apagar-original-midia` é enfileirado com atraso de 7 dias quando a mídia fica
   pronta (jobId `apagar-original-{midia}`). Apaga só o original e marca
   `original_apagado_em`. Nada é apagado na requisição.
